@@ -1,0 +1,298 @@
+# Blaue Stunde – Weihnachten 2026 & Neujahr 2027
+
+Eine interaktive digitale Grußkarte für unser Team: Ein winterlicher Bergsee bildet die Kulisse für einen leuchtenden Weihnachtsbaum aus blauen Kacheln der Projektwelle. Die Kacheln verwandeln sich zum Jahreswechsel in die Zahl **2027**. Ein integrierter Kurzfilm verbindet beide Motive, begleitet von optionaler, im Browser synthetisierter Musik.
+
+Die Anwendung ist eine **Self-contained Single-File Web Application** mit eigener Canvas-2D-Rendering-Engine, prozeduralen Animationen und Web-Audio-Synthese. Sämtliche Ressourcen sind in `index.html` eingebettet. Es gibt keine externen Bibliotheken, keinen Build-Prozess und kein Backend.
+
+## Funktionsumfang
+
+- Animierter Weihnachtsbaum mit räumlich projizierten Kacheln, goldener Lichterspirale, Stern und Schneefall
+- Fließender, umkehrbarer Motivwechsel zwischen Weihnachten und Neujahr durch Particle Morphing
+- Dynamische blaue Projektwelle, Wasserspiegelungen und prozedurales Feuerwerk
+- Interaktion mit dem Motiv über Mausbewegungen und Klicks bzw. Antippen
+- 20-sekündiger Echtzeit-Kurzfilm mit Pause, Zeitleiste und Abbruch
+- Optionaler synthetischer Soundtrack und interaktive Klangakzente
+- PNG-Export beider Motive in Full HD (1920 × 1080 Pixel)
+- Vollbildmodus, sofern vom Browser unterstützt
+- Responsive Darstellung, Tastatursteuerung und Unterstützung reduzierter Bewegung
+- Offline nutzbar durch direktes Öffnen der vollständigen HTML-Datei
+
+## Schnellstart
+
+### GitHub Pages
+
+Die Anwendung kann unverändert als statische Website auf GitHub Pages veröffentlicht werden. Der Einstiegspunkt ist `index.html` im Repository-Stammverzeichnis. Eine zusätzliche Build-Konfiguration oder ein Paketmanager ist nicht erforderlich.
+
+### Lokale Ausführung
+
+Die Datei `index.html` herunterladen oder das Repository klonen und die Datei in einem aktuellen Browser öffnen. Eine Internetverbindung ist nach dem Herunterladen nicht notwendig. Alternativ lässt sich die Seite mit einem lokalen statischen Webserver ausliefern, z. B. über `python -m http.server 8000` und `http://localhost:8000/`.
+
+Die Audiosynthese startet erst nach Betätigung des Ton-Buttons. Verfügbarkeit von Vollbild und Download hängt von den Berechtigungen und Fähigkeiten des jeweiligen Browsers ab.
+
+## Repository-Struktur
+
+```text
+.
+├── index.html    # Vollständige Anwendung inklusive Medien und Schriftarten
+└── README.md     # Projektbeschreibung und technische Dokumentation
+```
+
+Das Single-File-Konzept ist beabsichtigt: Die Karte lässt sich ohne zusätzliche Dateien archivieren, weitergeben und lokal ausführen. Die README ist für die Ausführung nicht erforderlich.
+
+## Technologie-Stack
+
+| Technologie | Einsatz |
+| --- | --- |
+| HTML5 | Semantische Struktur, Steuerelemente, Canvas-Zeichenflächen |
+| CSS | Responsives Layout, Typografie, Farbverläufe, Glassmorphism, Übergänge |
+| Vanilla JavaScript | Anwendungszustand, Rendering, Timeline, Interaktionen |
+| Canvas 2D API | Prozedurale Grafik, Pseudo-3D, Partikel, Spiegelung, PNG-Export |
+| Web Audio API | Additive Klangsynthese mit Oszillatoren und Gain-Hüllkurven |
+| SVG | Favicon und skalierbare UI-Icons |
+| Data-URLs / Base64 | Einbettung von Bildern und WOFF-Schriftarten |
+| `requestAnimationFrame()` | Zeitbasierte Rendering-Schleife |
+| `ResizeObserver`, `matchMedia()` | Layoutanpassung und Bewegungspräferenzen |
+| Fullscreen API | Optionaler Vollbildmodus |
+| Blob / Object URLs | Lokaler Bildexport ohne Server |
+| ARIA / Content Security Policy | Zugänglichkeit und Einschränkung von Ressourcen |
+
+Kein React, Vue, Three.js, WebGL, WebGPU, GSAP oder sonstiges externes Framework. Die räumliche Optik entsteht durch mathematische Projektion auf eine 2D-Zeichenfläche.
+
+## Architektur
+
+```mermaid
+flowchart TD
+    A["index.html"] --> B["HTML und CSS: Benutzeroberfläche"]
+    A --> C["Eingebettete Bilder und Fonts"]
+    A --> D["JavaScript: card-engine"]
+    B --> E["DOM-Ereignisse und Eingaben"]
+    E --> F["Anwendungszustand und Film-Timeline"]
+    D --> F
+    C --> G["Canvas-2D-Renderer"]
+    F --> G
+    F --> H["Web Audio API"]
+    G --> I["Hintergrund, Szene und Logo"]
+    G --> J["PNG-Export"]
+```
+
+### Aufbau der `index.html`
+
+Die JavaScript-Logik ist in einer Immediately Invoked Function Expression (IIFE) mit `'use strict'` gekapselt. Es gibt keine separaten JavaScript-Module; die Komponenten sind als Funktionen und Datenstrukturen innerhalb dieses Scripts organisiert.
+
+| Bereich | Zeilen im dokumentierten Stand | Inhalt |
+| --- | ---: | --- |
+| Dokumentkopf | 1–11 | Metadaten, CSP, Favicon |
+| Stylesheet | 12–121 | Fonts, Layout, UI, Media Queries |
+| HTML-Oberfläche und Medien | 123–167 | Eingebettete Bilder, Canvas, Navigation, Text, Filmsteuerung |
+| Lizenzhinweise | 168–264 | SIL Open Font License |
+| Grafikgrundlagen | 265–318 | Mathematik, Zufall, Sprite-Caches |
+| Logo, Stern, Layout | 319–379 | Bildaufbereitung, Projektion, Hintergrund |
+| Geometrie und Partikeldaten | 380–426 | Ziffernraster, Kacheln, Partikel, Ausgangskoordinaten |
+| Animationseffekte | 427–671 | Spirale, Schnee, Welle, Morphing, Feuerwerk, Reflexion |
+| Rendering | 672–717 | Zentrale Zeichenfunktion `draw()` |
+| Zustände und Interaktion | 718–849 | Animation, Texte, Film, Eingabeereignisse |
+| Menü, Vollbild und Export | 850–895 | Download und Browserintegration |
+| Audio | 896–934 | Notensequenz und Synthese |
+| Initialisierung | 935–948 | Bilddekodierung, Observer und Animationsstart |
+
+Die Zeilenangaben beziehen sich auf die dokumentierte Fassung mit 948 Zeilen und können sich bei späteren Änderungen verschieben.
+
+## Grafik-Engine
+
+### Layered Rendering
+
+Die sichtbare Darstellung ist in drei Canvas-Elemente und eine HTML-Oberfläche unterteilt:
+
+| Ebene | Aufgabe |
+| --- | --- |
+| `#night` | Statischer Hintergrund: Bergsee, Farbstimmung und Leuchthöfe |
+| `#scene` | Dynamische Szene: Baum, Welle, Zahl 2027, Schnee, Feuerwerk und Reflexion |
+| `#logo` | Aus der eingebetteten Logovorlage freigestelltes Projektlogo |
+| HTML/CSS | Texte, Navigation, Aktionsbuttons und Filmsteuerung |
+
+Der Hintergrund wird in `bg()` bei Initialisierung und Größenänderungen gezeichnet. `draw()` rendert die dynamische Szene anhand von Layout, Animationszeit und Motivfortschritt. Zusätzliche, nicht im DOM eingebundene Canvas-Flächen dienen als Sprite-Caches und Reflexionspuffer.
+
+### Pseudo-3D-Weihnachtsbaum
+
+Der Baum besteht aus Kacheln auf 30 horizontalen Ringen. Der Radius nimmt nach unten zu. Zylindrische Koordinaten, zeitabhängige Sinus- und Kosinusfunktionen sowie eine tiefenabhängige Skalierung und Zeichenreihenfolge simulieren die räumliche Rotation. Die Kacheln werden nicht durch eine 3D-Engine erzeugt, sondern als vorberechnete 2D-Sprites mit unterschiedlichen Farben, Transparenzen und Verzerrungen gerendert.
+
+Die goldene Lichterspirale um den Baum umfasst ungefähr 4,34 Windungen. `lights()` wird sowohl vor als auch nach `tileField()` aufgerufen, sodass Lichtpunkte und Linien räumlich hinter bzw. vor den Kacheln erscheinen. `star()` ergänzt die Baumspitze um pulsierende Leuchthöfe und radiale Lichtstrahlen.
+
+### Particle Morphing: Weihnachten → 2027
+
+Die Ziffern 2, 0 und 7 sind in `glyphs` als 10 × 16 große binäre Raster definiert. Aus den gesetzten Rasterpunkten entstehen Zielkoordinaten für die Kacheln. `tileField()` interpoliert die Ausgangspositionen des Baums zu diesen Zielpositionen; individuelle Verzögerungen und bogenförmige Flugbahnen sorgen für einen organischen Übergang. Überschüssige Kacheln verblassen.
+
+Die mathematischen Grundfunktionen lauten:
+
+```js
+const clamp = t => Math.max(0, Math.min(1, t));
+const mix = (a, b, t) => a + (b - a) * t;
+const sm = t => clamp(t)**2 * (3 - 2*clamp(t));
+```
+
+`mix()` übernimmt die lineare Interpolation, während `sm()` (Smoothstep) den zeitlichen Verlauf glättet. `ramp()` wendet diese Glättung auf beliebige Zeitintervalle an. Der interaktive Motivwechsel dauert regulär 2,24 Sekunden; bei aktivierter Bewegungsreduktion erfolgt er unmittelbar.
+
+### Partikelsysteme und prozedurale Effekte
+
+Die Ausgangsverteilungen entstehen über einen Xorshift-Pseudozufallsgenerator mit dem festen Startwert `3523`. Dadurch ist die initiale Szenengeometrie bei erneutem Laden reproduzierbar.
+
+| Datenstruktur | Anzahl | Zweck |
+| --- | ---: | --- |
+| `specks` | 1.720 | Lichtstaub und Glitzern am Baum |
+| `glitter` | 1.160 | Goldene Lichtpartikel entlang der Spirale |
+| `snow` | 295 | Schneefall |
+| `dashes` | 690 | Wiederverwendete Licht-, Wellen- und Übergangspartikel |
+| `sparks` | 156 | Partikelvorlage für Feuerwerk |
+
+Die 4.021 Einträge sind vorberechnete Partikelgruppen, nicht die Zahl gleichzeitig sichtbarer Objekte. Baumkacheln und weitere Lichtpunkte kommen hinzu.
+
+- `flurry()`: zeitabhängige Schneepositionen mit unterschiedlichen Geschwindigkeiten, Größen und Helligkeiten.
+- `wave()`: mehrschichtige Lichtwelle aus mathematischen Kurven, Partikeln und verzerrten Kacheln.
+- `firework()`: radiale Partikelbewegung mit abnehmender Expansionsgeschwindigkeit, Schwerkraftterm, Lichtspuren und Ausblendung.
+- `fest()`: zeitversetzte Feuerwerkseffekte für das Neujahrsmotiv.
+- Klicks auf die Szene erzeugen bis zu sechs zusätzliche, kurzlebige Feuerwerksereignisse; Mausbewegungen beeinflussen die Kacheln lokal.
+
+### Licht und Compositing
+
+Für häufig genutzte Effekte werden jeweils acht Farbvarianten vorberechnet:
+
+| Cache | Größe | Funktion |
+| --- | --- | --- |
+| `fog` | 112 × 112 px | Radiale Leuchthöfe |
+| `lamps` | 72 × 72 px | Lichtpunkte |
+| `tiles` | 80 × 80 px | Kacheln mit Farbverläufen und Konturen |
+
+Über `drawImage()` werden die Sprites wiederverwendet. `globalCompositeOperation = 'lighter'` ermöglicht additive Lichtüberlagerung und eine Bloom-ähnliche Optik ohne Shader. `globalAlpha` steuert die Transparenz.
+
+### Dynamische Wasserspiegelung
+
+`reflect()` kopiert einen Ausschnitt der aktuellen dynamischen Canvas-Szene in den 620 × 140 Pixel großen Puffer `mirror`. Die Bildinformation wird anschließend in horizontalen, vertikal gespiegelten bzw. neu abgetasteten Streifen unterhalb der Wasserlinie gerendert. Zeitabhängige horizontale Verschiebungen und eine abnehmende Deckkraft simulieren Wasserbewegungen (Scanline Distortion). Die Reflexion reagiert auf die aktuelle Animation statt auf ein statisches Spiegelbild.
+
+## Film und Zustandsverwaltung
+
+Der Kurzfilm ist keine eingebettete Videodatei, sondern eine zeitgesteuerte Echtzeitanimation. Die zentrale Funktion `showFrame()` berechnet aus der aktuellen Filmposition die Parameter `opening` und `phase` sowie die Deckkraft der Texte und des Logos.
+
+| Zeit | Phase |
+| --- | --- |
+| 0–1,38 s | Titelfolie |
+| 1,38–5,64 s | Aufbau des Weihnachtsbaums aus der Titelfolie |
+| 4,22–5,60 s | Einblendung von Logo und Grußtext |
+| 5,64–10,30 s | Weihnachtsmotiv |
+| 10,30–13,55 s | Morphing zur Zahl 2027 |
+| 13,55–20 s | Neujahrsmotiv mit Feuerwerk |
+| Filmende | Rückkehr zur interaktiven Neujahrskarte |
+
+Die erste Transformation verwendet feste Ausgangspunkte (`anchors`) aus der Titelfolie. Die Timeline kann pausiert und per Schieberegler in Schritten von 0,05 Sekunden angesteuert werden.
+
+| Zustandsvariable | Bedeutung |
+| --- | --- |
+| `phase` | Motivfortschritt von 0 (Weihnachten) bis 1 (Neujahr) |
+| `destination`, `from` | Ziel- und Ausgangszustand des Motivwechsels |
+| `opening` | Fortschritt der Eröffnungsanimation |
+| `film`, `position`, `paused` | Film-Modus, Zeitposition und Pause |
+| `time` | Laufende Animationszeit |
+| `hasSound` | Audio aktiviert/deaktiviert |
+| `pointer`, `clicks` | Mausposition und interaktive Feuerwerksereignisse |
+
+`advance()` verwaltet die Zeit, `showFrame()` übersetzt den Zustand in Rendering-Parameter und DOM-Updates, `draw()` zeichnet die dynamische Szene. `textFor()` wechselt die sichtbaren Texte und die zugängliche Beschreibung des Motivs.
+
+## Audio-Engine
+
+Die Musik wird über die native Web Audio API erzeugt. Eine Notenliste (`notes`) enthält 28 Einträge im Format `[Startzeit, MIDI-Note, Spitzenlautstärke, Dauer]`. Die MIDI-Notennummer wird in Hertz umgerechnet:
+
+```js
+const hz = 440 * Math.pow(2, (note - 69) / 12);
+```
+
+`ping()` erzeugt pro Note vier Sinus-Oszillatoren mit Frequenzmultiplikatoren von 1, 2,001, 3,013 und 5,020. Unterschiedliche Lautstärken und exponentielle Gain-Hüllkurven erzeugen einen weichen, spieluhrartigen Klang. Die Tonfolge ist im Quellcode als eigenes Musikmotiv beschrieben. Eine externe Audioaufnahme ist nicht nötig.
+
+`score()` plant die Noten relativ zur Filmposition oder wiederholt das Motiv im Kartenmodus alle 20 Sekunden. `accent()` erzeugt zusätzliche kurze Tonfolgen beim Motivwechsel. `silence()` blendet die Audioausgabe aus und entfernt den alten Master-Gain-Knoten.
+
+## Responsive Design und Performance
+
+Die Oberfläche verwendet CSS Custom Properties, Flexbox, Grid, `clamp()`, Viewport-Einheiten, Media Queries und Safe-Area-Inset-Werte. Im breiten Layout steht der Grußtext links und das Motiv rechts; im Hochformat wird das Motiv oberhalb des zentrierten Textes positioniert. `layout()` berechnet den grafischen Mittelpunkt, die Wasserlinie, den Skalierungsfaktor und die Canvas-Auflösung passend zur Ansicht.
+
+Wesentliche Optimierungen:
+
+- Statische und dynamische Canvas-Ebenen werden getrennt gezeichnet.
+- Vorberechnete Sprites und Partikeldaten reduzieren die pro Frame erforderliche Arbeit.
+- Sehr schwach sichtbare Elemente werden teilweise übersprungen (Alpha-Culling).
+- `requestAnimationFrame()` steuert den Renderzyklus; ein Mindestintervall von 29 ms begrenzt die reguläre Renderfrequenz auf rechnerisch rund 34,5 FPS, typischerweise etwa 30 FPS bei einem 60-Hz-Display.
+- Die Canvas-Skalierung berücksichtigt `devicePixelRatio`, eine Obergrenze von 2,1 und ein Pixelbudget von ungefähr 3,3 Millionen Pixeln pro Haupt-Canvas. Die Mindestskalierung von 0,76 kann bei sehr großen Ansichten zu einer Überschreitung dieses Zielbudgets führen.
+- Ein kleiner Reflexionspuffer reduziert den Rechenaufwand für die Spiegelung.
+- Bei ausgeblendetem Browser-Tab wird ein laufender Film pausiert und aktiviertes Audio suspendiert.
+
+Die genannten Werte sind Implementierungsparameter, keine gemessenen Performance-Benchmarks.
+
+## Eingebettete Ressourcen
+
+Die dokumentierte `index.html` umfasst rund 2,95 MB (dezimal). Der überwiegende Teil besteht aus Base64-kodierten Medien und Schriftarten. Die Base64-Darstellung erhöht den Platzbedarf binärer Ressourcen um ungefähr ein Drittel.
+
+| Ressource | Format | Auflösung | Binärgröße vor Base64 |
+| --- | --- | --- | ---: |
+| `lake` | PNG | 1672 × 941 | 1.696 KB |
+| `slide` | WebP | 1536 × 864 | 34 KB |
+| `original` | WebP | 1536 × 1024 | 26 KB |
+| Noscript-Ersatzbild | WebP | 1920 × 1080 | 289 KB |
+| Vier eingebettete Fonts | WOFF | – | 128 KB |
+
+Das Hintergrundbild allein beansprucht kodiert rund 2,26 MB bzw. 76,6 % der HTML-Datei. HTML, CSS, JavaScript und sonstige Inhalte belegen ohne die Base64-Daten rund 53 KB.
+
+Typografie: **Cormorant Garamond** (Regular, Italic) für die Überschriften und **DM Sans** (Regular, Bold) für Fließtext und Bedienelemente. Das Logo wird in `logo()` aus der eingebetteten Vorlage ausgeschnitten, per Pixelverarbeitung farblich angepasst und freigestellt.
+
+## PNG-Export
+
+Die Exportfunktion erzeugt eine separate Canvas-Fläche in 1920 × 1080 Pixeln, zeichnet Hintergrund und ausgewähltes Motiv über dieselbe Rendering-Engine und ergänzt Logo und Texte über Canvas-Textfunktionen. `canvas.toBlob()` erzeugt die PNG-Datei; ein temporärer Download-Link mit `URL.createObjectURL()` speichert sie lokal.
+
+Dateinamen: `Weihnachten-2026.png` oder `Neujahr-2027.png`.
+
+Der Export verwendet je Motiv einen festen Animationszeitpunkt und deaktiviert interaktive Effekte. Er ist somit kein Screenshot des gerade sichtbaren Browserfensters. Das Ergebnis ist unabhängig vom Seitenverhältnis des Endgeräts stets 16:9.
+
+## Bedienung und Zugänglichkeit
+
+| Eingabe | Funktion |
+| --- | --- |
+| Motivwechsel-Button | Zwischen Weihnachten und 2027 wechseln |
+| Pfeiltaste links / rechts | Weihnachts- bzw. Neujahrsmotiv auswählen (außerhalb des Films) |
+| Film abspielen | 20-Sekunden-Timeline starten |
+| Leertaste | Im Film pausieren oder fortsetzen, sofern der Fokus dies zulässt |
+| Escape | Download-Menü schließen oder Film beenden |
+| Ton an / aus | Musik und Klangakzente aktivieren/deaktivieren |
+| Klick / Antippen der Szene | Zusätzliches Feuerwerk im normalen Kartenmodus |
+
+Weitere Maßnahmen: semantische HTML-Elemente, ARIA-Labels, Live-Regionen, sichtbarer Tastaturfokus und eine statische Ersatzgrafik bei deaktiviertem JavaScript. `prefers-reduced-motion` unterbindet CSS-Animationen und reduziert die fortlaufenden Bewegungen im Kartenmodus; ein bewusst gestarteter Film bleibt animiert.
+
+## Sicherheit und Datenschutz
+
+Die Content Security Policy schränkt das Laden von Ressourcen ein:
+
+```text
+default-src 'none'; img-src data: blob:; style-src 'unsafe-inline';
+font-src data:; script-src 'unsafe-inline'; base-uri 'none'
+```
+
+Inline-CSS und Inline-JavaScript bleiben aufgrund der Single-File-Architektur erlaubt. Die Anwendung selbst enthält keine Tracking-Skripte, Cookies, Datenbankverbindungen oder Netzwerk-API-Aufrufe. Bei einem Aufruf über GitHub Pages gelten zusätzlich die üblichen Datenschutz- und Protokollierungsbedingungen des Hosting-Anbieters. Die lokale Ausführung benötigt keinen Netzwerkzugriff.
+
+## Wartung und Erweiterungsmöglichkeiten
+
+| Gewünschte Änderung | Ansatzpunkt in `index.html` |
+| --- | --- |
+| Grußtexte und Datumsangaben | HTML-Startzustand, `messages`, `textFor()`, Exportbeschriftung |
+| Farben und Typografie | CSS `:root`, `@font-face`, `rgb`, Sprite-Farbverläufe |
+| Baumform und Kacheln | `facets`, `tileField()`, Ringgeometrie |
+| Jahreszahl | `glyphs`, `numerals`, Zielkoordinaten und zugehörige Texte |
+| Filmlänge und Dramaturgie | `DURATION`, `showFrame()`, Zeitleiste, Audio-Timing |
+| Musik | `notes`, `ping()`, `score()`, `accent()` |
+| Hintergrund und Logo | Eingebettete Bilder, `bg()`, `logo()` |
+
+Mögliche Weiterentwicklungen sind die Komprimierung des Hintergrundbildes, eine modulare Entwicklungsstruktur mit anschließendem Single-File-Bundling, robustere Fehlerbehandlung bei der Bilddekodierung oder ein echter Videoexport mittels `captureStream()` und MediaRecorder. Der bereits vorbereitete Menüpunkt für den HTML-Download ist im aktuellen Stand deaktiviert (`sourcePage` ist leer; kein Download-Handler implementiert). Die Datei kann dennoch direkt aus dem Repository heruntergeladen werden.
+
+## Lizenzen und Hinweise
+
+Die eingebetteten Schriftarten Cormorant Garamond und DM Sans stehen unter der SIL Open Font License 1.1. Die entsprechenden Copyright- und Lizenztexte sind bereits vollständig in `index.html` enthalten und sollten bei Weitergabe erhalten bleiben.
+
+Für den Anwendungscode, die Bildressourcen und das Projektlogo wird durch diese Dokumentation keine zusätzliche Lizenz oder Nutzungsfreigabe erteilt. Eine separate Projektlizenz sollte nur nach Klärung der jeweiligen Rechte hinzugefügt werden.
+
+---
+
+Technischer Dokumentationsstand: Weihnachten 2026 / Neujahr 2027. Grundlage ist die statische Analyse der vorliegenden HTML-Fassung (948 Zeilen, 2.950.613 Bytes). Browserübergreifende Laufzeittests, Performance-Messungen und eine formale Accessibility-Prüfung sind nicht Bestandteil dieser Dokumentation.
