@@ -873,26 +873,27 @@ function reflect(c,L,time,opacity,interactive){
   }
   c.restore()
 }
+const rippleDuration=1.2;
 let rings=[];
 // Only resample a small patch around the impact. The rest of the lake stays on the GPU.
-const pw=320,ph=108,pond=surface(pw,ph);
+const pw=192,ph=68,pond=surface(pw,ph);
 const pondCtx=pond.getContext('2d',{willReadFrequently:true});
 const displaced=pondCtx.createImageData(pw,ph);
 function ripple(c,L,t,e){
   const age=t-e.start;
-  if(age<0||age>=2.4)return;
+  if(age<0||age>=rippleDuration)return;
   const depth=e.y*L.lakeDepth, x=e.x*L.w,y=L.water+depth;
-  const near=e.y,r=min(190,max(76,L.sc*186))*(.8+.28*near);
-  const h=r*(.22+.13*near),dpr=L.dpr;
+  const near=e.y,r=min(110,max(46,L.sc*110))*(.8+.28*near);
+  const h=r*(.19+.09*near),dpr=L.dpr;
   pondCtx.clearRect(0,0,pw,ph);
   for(const layer of [$('night'),c.canvas])
     pondCtx.drawImage(layer,(x-r)*dpr,(y-h)*dpr,2*r*dpr,2*h*dpr,0,0,pw,ph);
   const src=pondCtx.getImageData(0,0,pw,ph).data,out=displaced.data;
   out.fill(0);
-  // A damped wave packet. Perspective compresses the far side of the splash.
-  const front=156*(1-Math.exp(-age*1.22));
-  const strength=ramp(2.4,.42,age)/(1+.46*age);
-  const spacing=3.45+age*1.33;
+  // One low crest followed by a shallow trough. Let the reflection show through.
+  const front=92*(1-Math.exp(-age*2.35));
+  const strength=ramp(0,.085,age)*ramp(rippleDuration,.25,age);
+  const spacing=3.4+age*1.25;
   const shoreline=ph*.5*(1-depth/h);
   const bottom=ph*.5*(1+(L.lakeDepth-depth)/h);
   const left=max(0,Math.ceil(pw*.5*(1-x/r))),right=min(pw-1,floor(pw*.5*(1+(L.w-x)/r)));
@@ -907,38 +908,25 @@ function ripple(c,L,t,e){
       const dx=i-pw/2+rough;
       const d=sqrt(dx*dx+z*z+1);
       const q=(front-d+rough*.66+1.8*sin(i*.083+t+j*.36))/spacing;
-      if(q< -2||q>16)continue;
-      const envelope=strength*ramp(-2,1,q)*ramp(16,1,q)*ramp(158,135,d);
-      const slope=sin(q*(.98+.017*q)+age*2.7)*envelope;
+      if(q< -2||q>7)continue;
+      const envelope=strength*ramp(-2,.4,q)*ramp(7,.4,q)*ramp(94,79,d);
+      const slope=cos(q)*envelope;
       const ny=z/d, nx=dx/d;
       // Refract the current background and reflection along the local surface normal.
-      const sy=max(0,min(lastRow,j+slope*ny*11));
-      const sx=min(right,max(left,round(i+nx*slope*6)));
+      const sy=max(0,min(lastRow,j+slope*ny*3.6));
+      const sx=min(right,max(left,round(i+nx*slope*2)));
       const a=4*(floor(sy)*pw+sx),b=a+4*pw,k=4*(j*pw+i);
-      const glint=max(0,slope*ny+envelope*.26)*(.55+.4*chop+.2*sin(i*.16-j));
-      const flicker=.65+.35*sin(i*.135+chop*1.3+t*2)+.18*cos(i*.039-j*.7);
-      const shine=max(0,glint*flicker)*(.36+src[a+2]/200);
+      const glint=max(0,slope*ny+.14*envelope)*clamp(.55+.35*chop+.25*sin(i*.17-j));
+      const shine=glint*(.72+src[a+2]/320);
       for(let channel=0;channel<3;channel++){
         const color=mix(src[a+channel],src[b+channel],frac(sy));
-        out[k+channel]=color*(1+.26*slope*ny)+shine*(channel===0?90:channel===1?150:185);
+        out[k+channel]=color*(1+.11*slope*ny)+shine*(channel===0?28:channel===1?55:80);
       }
-      out[k+3]=min(255,envelope*560)*visibility;
+      out[k+3]=190*envelope*visibility;
     }
   }
   pondCtx.putImageData(displaced,0,0);
-  c.save();
   c.drawImage(pond,x-r,y-h,2*r,2*h);
-  // The very short first impact throws a few pinpricks of light back into the water.
-  if(age<.4){
-    c.globalCompositeOperation='lighter';
-    for(let i=0;i<11;i++){
-      const s=sparks[i],u=age/(.18+.21*s.d);
-      if(u>1)continue;
-      const px=x+r*.17*s.x*u,py=y-r*(.065+.11*s.d)*4*u*(1-u)+s.y*h*.1*u;
-      lamp(c,px,py,.55+.52*s.r,4,.72*(1-u));
-    }
-  }
-  c.restore();
 }
 function draw(c,L,t,k,opening=1,interactive=true,build=1,finale=t,dolly=0){
   const {w,h,cx,water,top,sc,dpr,px,py,mobile}=L;
@@ -1130,7 +1118,7 @@ function advance(stamp){
       else if(performance.now()-awake>2750&&!paused)frame.classList.add('buttons-hidden');
     }else{
       time+=min(dt,.153);
-      if(rings.length)rings=rings.filter(e=>time-e.start<2.4);
+      if(rings.length)rings=rings.filter(e=>time-e.start<rippleDuration);
       if(clicks.length)clicks=clicks.filter(p=>time-p.start<1.67);
     }
     if(!reduced.matches||film||phase!==destination)showFrame();
@@ -1220,10 +1208,13 @@ view.addEventListener('click',e=>{
   const depth=e.offsetY-L.water;
   if(depth>=0&&depth<=L.lakeDepth){
     const x=e.offsetX/L.w;
-    splash(x);
+    if(hasSound&&audio.currentTime-lastWaterPing>.18){
+      ping(81,0,.011,.66,[[1,1,1]]);
+      lastWaterPing=audio.currentTime;
+    }
     if(reduced.matches)return;
     rings.push({x,y:depth/L.lakeDepth,start:time});
-    if(rings.length>3)rings.shift();
+    if(rings.length>2)rings.shift();
     return;
   }
   if(reduced.matches||depth>0||touchWave(e.offsetX,e.offsetY))return;
@@ -1278,6 +1269,7 @@ $('still').onclick=async()=>{
   out.toBlob(b=>download(b,n?'Neujahr-2027.png':'Weihnachten-2026.png'),'image/png');
 };
 // A quiet original music-box and felt-piano motif. Audio is only started by a deliberate click.
+let lastWaterPing=-Infinity;
 let audio,master,hasSound=false,loopId,scoreOrigin=0,seeking=false,moveAudioStart=null;
 const notes=[[0,50,.048,5],[.21,57,.041,4],[.82,66,.067,3.8],[1.68,69,.044,3.7],[2.5,73,.033,4],[3.36,74,.057,4.4],[4.19,69,.045,4.2],[5,43,.046,5],[5.3,54,.034,4],[5.86,62,.058,4],[6.68,66,.05,4],[7.49,71,.046,4.4],[8.34,69,.042,3.8],[9.18,62,.039,4],[10,47,.043,4.9],[10.25,54,.032,5],[10.86,61,.042,4.8],[11.68,64,.058,4.4],[12.52,66,.05,4],[13.31,73,.045,3.6],[13.79,76,.028,3.6],[14.15,78,.028,3.1],[15,45,.043,5],[15.48,57,.033,4],[15.85,64,.048,4],[16.65,66,.04,4],[17.52,69,.047,4],[18.37,62,.045,4]];
 const piano=[[1,1,1],[2.001,.29,.7],[3.013,.11,.44],[5.02,.034,.26]];
@@ -1292,51 +1284,6 @@ function ping(note,delay,peak,length,partials=piano){
     g.gain.exponentialRampToValueAtTime(.00001,when+length*tail);
     o.connect(g);g.connect(master);o.start(when);o.stop(when+length*tail+.03)
   }
-}
-// A sharp entry and a softer, lower splash as the water folds back in.
-function splash(x){
-  if(!hasSound||!master)return;
-  const rate=min(32000,audio.sampleRate);
-  const buffer=audio.createBuffer(1,round(rate*.52),rate),data=buffer.getChannelData(0);
-  const vary=()=>.86+.28*Math.random();
-  function spray(at,low,high,decay,level){
-    const a=1-Math.exp(-TAU*low/rate),b=1-Math.exp(-TAU*high/rate);
-    const fade=Math.exp(-1/(rate*decay));
-    let dark=0,bright=0;
-    for(let i=round(rate*at),j=0;i<data.length&&j<rate*decay*7;i++,j++){
-      const t=j/rate,white=Math.random()*2-1;
-      dark+=a*(white-dark);bright+=b*(white-bright);
-      data[i]+=(bright-dark)*level*ramp(0,.002,t);
-      level*=fade;
-    }
-  }
-  // Trapped air makes many short, slightly rising resonances of different sizes.
-  function bubble(at,hz,level,decay){
-    const fade=Math.exp(-1/(rate*decay));
-    for(let i=round(rate*at),j=0;i<data.length&&j<rate*decay*7;i++,j++){
-      const t=j/rate,u=t/decay;
-      data[i]+=level*sin(TAU*hz*t*(1+.055*u))*ramp(0,.0015,t);
-      level*=fade;
-    }
-  }
-  const back=.125*vary();
-  spray(0,1150,7700,.029,.14);
-  spray(back,320,3500,.054,.15);
-  bubble(.003,520*vary(),.074,.015);
-  bubble(back+.004,285*vary(),.093,.022);
-  for(let i=0;i<52;i++){
-    const at=i<20?0:back, delay=Math.random()**2*(at?.24:.08);
-    const hz=(at?420:940)+2600*Math.random()**2;
-    bubble(at+delay,hz,.031*vary()/(1+delay*14),.006+6/hz);
-  }
-  const source=audio.createBufferSource();
-  source.buffer=buffer;
-  if(audio.createStereoPanner){
-    const pan=audio.createStereoPanner();
-    pan.pan.value=(x-.5)*.84;
-    source.connect(pan);pan.connect(master);
-  }else source.connect(master);
-  source.start();
 }
 function accent(to,duration=0){
   (to?[66,69,74,78,81]:[76,74,69,66,62]).forEach((n,i)=>ping(n,i*(duration/4||.228),.042,3.5));

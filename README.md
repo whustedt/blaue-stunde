@@ -10,7 +10,7 @@ Die Anwendung ist eine **Self-contained Single-File Web Application** mit eigene
 - Beim ersten Start mit Weihnachten schimmert das Logo kurz auf. Die Kacheln leuchten am Baum innerhalb von zwei Sekunden von unten nach oben auf. Die goldene Spirale folgt ihnen bis zur Baumspitze. Danach erscheint der Gruß. Bei reduzierter Bewegung ist die Karte sofort vollständig sichtbar. Ohne verfügbaren Sitzungsspeicher kann der Aufbau beim Neuladen erneut erscheinen.
 - Beim Antippen des Logos zeichnen kleine blaue Kacheln eine feine Herzkontur. Ein goldener Lichtpunkt läuft auf beiden Seiten zur Spitze. Anschließend kehren die Kacheln zum vorherigen Motiv zurück.
 - Sternschnuppen ziehen auf wechselnden Bahnen über den See. Die Fenster der Hütte flackern, aus dem Schornstein steigt Rauch. Große, unscharfe Schneeflocken im Vordergrund fallen schneller als die kleinen Flocken in der Ferne.
-- Ein Tipp auf den See wirft kleine Tropfen auf und bricht das Licht der Spiegelung. Bei aktiviertem Ton ist ein kurzes Platschen zu hören.
+- Ein Tipp auf den See bewegt kurz die Spiegelung. Bei eingeschaltetem Ton erklingt dazu ein leises Ping.
 - Nach acht Sekunden ohne Eingabe verschwinden die Bedienelemente. Eine Mausbewegung, ein Antippen oder eine Taste holt sie zurück. Das offene Downloadmenü und der sichtbare Tastaturfokus verhindern das Ausblenden.
 - Der Stern an der Baumspitze löst einen Sternenregen aus. Bei reduzierter Bewegung leuchtet er kurz auf.
 - Goldene Funken begleiten den Motivwechsel. Drei zeitlich versetzte Feuerwerkskörper spiegeln sich beim Jahreswechsel im Bergsee.
@@ -54,7 +54,7 @@ Das Single-File-Konzept ist beabsichtigt: Die Karte lässt sich ohne zusätzlich
 
 ## Browserprüfungen
 
-GitHub Actions prüft Pull Requests und Änderungen auf `main` in Chromium. Die Tests simulieren Desktop und Smartphone und prüfen unter anderem den Jahreswechsel, den PNG-Download, das Spulen im Film, die Sternschnuppen, die Herzkontur und die Spiegelung. Beim Wasserklang prüfen sie die beiden Impulse, das Abklingen und die Stummschaltung.
+GitHub Actions prüft Pull Requests und Änderungen auf `main` in Chromium. Die Tests simulieren Desktop und Smartphone und prüfen unter anderem den Jahreswechsel, den PNG-Download, das Spulen im Film, die Sternschnuppen, die Herzkontur und die Spiegelung. Am See prüfen sie die Reichweite und das Abklingen der Welle sowie Tonhöhe, Pegel und Stummschaltung des Pings.
 
 Das Artefakt `kartenvergleich` enthält die spielbare `index.html` sowie Screenshots unter `tests/screenshots/`. Bei Pull Requests kommen Vergleichsbilder der Ausgangsfassung dazu. Zum Ausprobieren das ZIP entpacken, die HTML-Datei im Browser öffnen, den Ton einschalten und auf den See tippen.
 
@@ -194,7 +194,7 @@ Für häufig genutzte Effekte werden jeweils acht Farbvarianten vorberechnet:
 
 `reflect()` kopiert den Bereich oberhalb der Wasserlinie einschließlich der per Klick ausgelösten Blitze in den 620 × 140 Pixel großen Puffer `mirror`. Die Bildinformation wird anschließend in horizontalen, vertikal gespiegelten bzw. neu abgetasteten Streifen unterhalb der Wasserlinie gerendert. Zeitabhängige horizontale Verschiebungen und eine abnehmende Deckkraft simulieren Wasserbewegungen (Scanline Distortion). Direkt unter einem Klickblitz verstärken kurze Lichtstreifen in der Farbe des Blitzes den Reflex auf den Wellen.
 
-Beim Antippen des Sees liest `ripple()` den betroffenen Ausschnitt von Hintergrund und aktueller Spiegelung in einen Puffer von 320 × 108 Pixeln. Die Neigung der Wellen bestimmt, wie weit sich das Spiegelbild verschiebt und wo Lichtreflexe aufblitzen. Die Wellen laufen zum hinteren Ufer hin optisch enger zusammen und klingen innerhalb von 2,4 Sekunden ab. Bis zu drei Wellengruppen können sich gleichzeitig ausbreiten.
+Beim Antippen des Sees liest `ripple()` einen Ausschnitt von Hintergrund und Spiegelung in einen Puffer von 192 × 68 Pixeln. Ein flacher Wellenkamm verschiebt die Spiegelung leicht. Der Effekt klingt nach 1,2 Sekunden ab. Bei mehreren Tipps sind höchstens zwei Wellen gleichzeitig sichtbar.
 
 ## Film und Zustandsverwaltung
 
@@ -238,7 +238,7 @@ const hz = 440 * Math.pow(2, (note - 69) / 12);
 
 Bei eingeschaltetem Ton gibt die Uhr des AudioContext den Takt vor. Der Schlussakkord des Motivwechsels erklingt nach 2,65 Sekunden, im Film bei 13,55 Sekunden. `landscape()` erzeugt leisen Wind und Wasserrauschen aus zwei unterschiedlich gefilterten und modulierten Frequenzbändern. Für entfernte Glocken verwendet `ping()` fünf leicht unharmonische Teiltöne. Die Karte startet stumm.
 
-`splash()` mischt für jeden Tipp auf den See gefiltertes Rauschen und kurze Resonanzen von Luftblasen. Dem hellen Spritzer folgt nach etwa 125 Millisekunden ein tieferes Platschen. Die Position im Stereobild richtet sich nach dem Ort des Tipps, sofern der Browser das unterstützt.
+`ping()` spielt beim Tippen auf den See einen einzelnen leisen Sinuston bei 880 Hz. Er klingt weich aus. Zwischen zwei Tönen liegen mindestens 180 Millisekunden, damit sich bei schnellen Tipps keine lauten Klänge aufbauen.
 
 ## Responsive Design und Performance
 
@@ -295,7 +295,7 @@ Der Export verwendet je Motiv einen festen Animationszeitpunkt und deaktiviert i
 | Stern anklicken, antippen oder per Enter/Leertaste aktivieren | Sternenregen oder einen ruhigen Lichtschein auslösen |
 | Projektlogo anklicken, antippen oder per Enter/Leertaste aktivieren | Herz aus Kacheln zeigen, bei reduzierter Bewegung als Standbild |
 | Maus über die Projektwelle bewegen oder die Welle antippen | Goldenen Lichtimpuls entlang der Welle auslösen |
-| See antippen | Die Spiegelung bewegen und bei aktiviertem Ton ein Platschen auslösen. Bei reduzierter Bewegung bleibt das Wasser ruhig. |
+| See antippen | Die Spiegelung kurz bewegen und bei aktiviertem Ton ein leises Ping auslösen. Bei reduzierter Bewegung bleibt das Wasser ruhig. |
 | Himmel antippen | Zusätzliches Feuerwerk im normalen Kartenmodus |
 
 Weitere Maßnahmen: semantische HTML-Elemente, ARIA-Labels, Live-Regionen, sichtbarer Tastaturfokus und eine statische Ersatzgrafik bei deaktiviertem JavaScript. `prefers-reduced-motion` unterbindet CSS-Animationen und reduziert die fortlaufenden Bewegungen im Kartenmodus; ein bewusst gestarteter Film bleibt animiert.

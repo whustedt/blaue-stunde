@@ -224,7 +224,7 @@ test('Logo, Herz, Wellen und Sternschnuppe im Zeitverlauf',async t=>{
   });
   await step(2);
   await shot(page,'impuls');
-  await step(6);
+  await step(2);
   await shot(page,'see');
 });
 
@@ -255,41 +255,63 @@ test('Sternschnuppen variieren zwischen Aufrufen und bleiben beim Spulen auf ihr
   assert.ok(left[0][0]>right[0][0]&&left[0][1]<right[0][1]);
 });
 
-test('Ein Tipp auf den See bricht die Spiegelung und klingt nur bei aktiviertem Ton',async t=>{
-  const page=await card(t,900,600,'no-preference',html,true);
-  const samples=await page.evaluate(async()=>{
-    const canvas=document.getElementById('scene');
-    const tap=()=>canvas.dispatchEvent(new MouseEvent('click',{clientX:655,clientY:550,bubbles:true}));
-    const start=AudioBufferSourceNode.prototype.start;
-    const sounds=[];
-    AudioBufferSourceNode.prototype.start=function(...args){
-      if(!this.loop)sounds.push(this.buffer);
+test('Eine kleine Welle bewegt nur die nahe Spiegelung und klingt rasch ab',async t=>{
+  async function water(tap){
+    const page=await card(t,900,600,'no-preference',html,true);
+    return page.evaluate(tap=>{
+      window.stepFrames(28);
+      const canvas=document.getElementById('scene');
+      const ctx=canvas.getContext('2d'),scale=canvas.width/900;
+      const opacity=(x,width)=>{
+        const data=ctx.getImageData(x*scale,530*scale,width*scale,40*scale).data;
+        let sum=0;
+        for(let i=3;i<data.length;i+=4)sum+=data[i];
+        return sum*4/data.length;
+      };
+      if(tap)canvas.dispatchEvent(new MouseEvent('click',{clientX:655,clientY:550,bubbles:true}));
+      window.stepFrames(4);
+      const near=opacity(610,90),far=opacity(702,50);
+      window.stepFrames(9);
+      return {near,far,after:opacity(545,220)};
+    },tap);
+  }
+  const still=await water(false),tapped=await water(true);
+  assert.ok(tapped.near>still.near+1&&tapped.near<still.near+30);
+  assert.equal(tapped.far,still.far);
+  assert.equal(tapped.after,still.after);
+});
+
+test('Beim Tippen auf den See erklingt nur mit Ton ein einzelnes leises Ping',async t=>{
+  const page=await card(t,900,600);
+  const taps=await page.evaluate(async()=>{
+    const canvas=document.getElementById('scene'),sound=document.getElementById('sound');
+    const start=OscillatorNode.prototype.start;
+    const ramp=AudioParam.prototype.exponentialRampToValueAtTime;
+    const notes=[],levels=[];
+    OscillatorNode.prototype.start=function(...args){
+      notes.push(this.frequency.value);
       return start.apply(this,args);
     };
-    window.stepFrames(28);
-    tap();
-    window.stepFrames(5);
-    const ctx=canvas.getContext('2d'),scale=canvas.width/900;
-    const pixels=ctx.getImageData(565*scale,524*scale,180*scale,52*scale).data;
-    const coverage=pixels.filter((v,i)=>i%4===3&&v>170).length*4/pixels.length;
-    const sound=document.getElementById('sound');
+    AudioParam.prototype.exponentialRampToValueAtTime=function(value,time){
+      levels.push(value);
+      return ramp.call(this,value,time);
+    };
+    function tap(){
+      notes.length=levels.length=0;
+      // Fast taps should not stack notes.
+      for(let i=0;i<2;i++)canvas.dispatchEvent(new MouseEvent('click',{clientX:655,clientY:550,bubbles:true}));
+      return {notes:[...notes],peak:Math.max(0,...levels)};
+    }
+    const before=tap();
     await sound.onclick();
-    tap();
+    const enabled=tap();
     await sound.onclick();
-    tap();
-    return {coverage,clips:sounds.map(clip=>{
-      const data=clip.getChannelData(0),rate=clip.sampleRate;
-      const rms=(a,b)=>Math.sqrt(data.slice(a*rate,b*rate).reduce((sum,x)=>sum+x*x,0)/((b-a)*rate));
-      return {duration:clip.duration,peak:data.reduce((p,x)=>Math.max(p,Math.abs(x)),0),
-        first:rms(0,.05),gap:rms(.08,.105),second:rms(.11,.18),tail:rms(.42,.5)};
-    })};
+    return {before,enabled,after:tap()};
   });
-  assert.ok(samples.coverage>.015,'Das bewegte Wasser reflektiert auch den Hintergrund');
-  assert.equal(samples.clips.length,1);
-  const clip=samples.clips[0];
-  assert.ok(clip.duration<.7&&clip.peak<1);
-  assert.ok(clip.first>clip.gap*2&&clip.second>clip.gap*2);
-  assert.ok(clip.tail<.001);
+  assert.deepEqual(taps.before.notes,[]);
+  assert.deepEqual(taps.enabled.notes,[880]);
+  assert.ok(taps.enabled.peak>0&&taps.enabled.peak<.015);
+  assert.deepEqual(taps.after.notes,[]);
 });
 
 test('Nach Inaktivität blenden sich die Bedienelemente aus und wachen wieder auf',async t=>{
