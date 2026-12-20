@@ -7,6 +7,17 @@
 <meta name="theme-color" content="#020c21">
 <meta name="description" content="Frohe Weihnachten und ein frohes neues Jahr für unser Team.">
 <title>Blaue Stunde · Weihnachten 2026 und Neujahr 2027</title>
+<meta property="og:type" content="website">
+<meta property="og:locale" content="de_DE">
+<meta property="og:title" content="Blaue Stunde · Ein Weihnachtsgruß für unser Team">
+<meta property="og:description" content="Vom leuchtenden Weihnachtsbaum ins Jahr 2027 – eine interaktive Karte mit Musik und einem Kurzfilm.">
+<meta property="og:url" content="https://whustedt.github.io/blaue-stunde/">
+<meta property="og:image" content="https://whustedt.github.io/blaue-stunde/vorschau.jpg">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Frohe Weihnachten für unser Team – ein Weihnachtsbaum aus blauen Kacheln leuchtet über dem Bergsee.">
+<meta name="twitter:card" content="summary_large_image">
 <meta name="referrer" content="no-referrer">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2303122e'/%3E%3Cpath fill='%23ffdfa6' d='M32 1Q35 28 59 32Q35 35 32 63Q29 36 5 32Q29 28 32 1'/%3E%3C/svg%3E">
 <style>
@@ -21,6 +32,9 @@ html,body{height:100%;width:100%;overflow-x:hidden}
 h1,p{margin:0}
 main{width:100%;position:relative;isolation:isolate;overflow:hidden;height:100vh;height:100svh;min-height:475px;background:linear-gradient(170deg,#000413 40%,#072d65 89%,#01091b)}
 #night,#scene{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#treeStar{position:absolute;width:52px;height:52px;transform:translate(-50%,-50%);border-radius:50%}
+#treeStar:hover,#treeStar:focus-visible{box-shadow:0 0 30px #ffdb9066,inset 0 0 22px #ffd58466}
+#treeStar.lit{background:radial-gradient(#fff8d8aa,transparent 70%);box-shadow:0 0 42px 12px #ffdb9073}
 #scene{pointer-events:auto;touch-action:manipulation}
 header,.brand,.controls,button,.actions,.kicker,.roll,.saveitem{display:flex;align-items:center}
 header{position:absolute;top:max(env(safe-area-inset-top),clamp(24px,4.1vh,60px));left:var(--edge);right:var(--edge);justify-content:space-between;z-index:3;pointer-events:none}
@@ -130,6 +144,7 @@ button:active{transform:scale(.97)}
 </div>
 <canvas id="night" aria-hidden="true"></canvas>
 <canvas id="scene" role="img" aria-label="Über einem winterlichen Bergsee leuchtet ein Weihnachtsbaum aus blauen Kacheln der Projektwelle."></canvas>
+<button type="button" id="treeStar" hidden aria-label="Weihnachtsstern zum Leuchten bringen"></button>
 <header>
   <div class="brand" id="brand"><canvas id="logo" class="logo" width="528" height="230" aria-label="Projektlogo" role="img"></canvas><span id="date">Dezember 2026</span></div>
   <nav class="controls" aria-label="Darstellung und Download">
@@ -142,7 +157,7 @@ button:active{transform:scale(.97)}
     </div>
   </nav>
 </header>
-<section class="copy" id="copy" aria-labelledby="heading">
+<section class="copy" id="copy" style="opacity:0" aria-labelledby="heading">
   <div id="message" aria-live="polite">
     <p class="kicker">Für unser Team</p>
     <h1 id="heading"><span id="first">Frohe</span> <em id="second">Weihnachten</em></h1>
@@ -431,10 +446,11 @@ function spiral(u,time,off=0){
 function lights(c,time,fade,front){
   if(fade<.005)return;
   c.save();c.globalCompositeOperation='lighter';c.lineJoin='round';c.lineCap='round';
+  const step=economy&&c.canvas===view?2:1;
   for(let n=0;n<10;n++){
     let go=false;c.beginPath();
     const shift=n<4?0:.037*(n-6.2),amp=n<4?0:4+(n-4)*1.5;
-    for(let i=0;i<515;i++){
+    for(let i=0;i<515;i+=step){
       let u=(i+.25)/515;
       const [x,y,z]=spiral(u,time,shift),y1=y+amp*sin(38*u+n*.954+time*.53);
       if(front?z>=-.035:z<-.035){if(go)c.lineTo(x,y1);else c.moveTo(x,y1);go=true}else go=false;
@@ -442,7 +458,8 @@ function lights(c,time,fade,front){
     c.globalAlpha=clamp(fade*(front?1:.4)*([.061,.12,.63,.75,.45,.48,.26,.41,.3,.38][n]));
     c.strokeStyle=n>2?'#ffd47d':'#ff9820';c.lineWidth=[14,5,1.9,.86,.54,.67,.7,.54,.48,.54][n];c.stroke();
   }
-  for(const g of glitter){
+  for(let i=0;i<glitter.length;i+=step){
+    const g=glitter[i];
     const u=frac(g.u-time*.007),[x,y,z]=spiral(u,time);
     if(front?z<0:z>=0)continue;
     const a=fade*(front?.74:.2)*(.63+.36*sin(g.p+time*g.v));
@@ -461,7 +478,9 @@ function lights(c,time,fade,front){
 function dust(c,time,f){
   if(f<.005)return;
   c.save();c.globalCompositeOperation='lighter';
-  for(const s of specks){
+  const step=economy&&c.canvas===view?2:1;
+  for(let i=0;i<specks.length;i+=step){
+    const s=specks[i];
     const a=s.a+.085*time, x=s.r*sin(a), y=s.y+.125*s.r*cos(a)+2*sin(time*s.freq+s.phase);
     let b=(.57+.4*sin(time*s.freq+s.phase))*(.81+.19*cos(a));
     lamp(c,x,y,s.size,s.k,b*f);
@@ -516,7 +535,7 @@ function wave(c,L,t,k,f){
   }
   c.restore();
 }
-function tileField(c,L,t,k,opening,op,interactive){
+function tileField(c,L,t,k,opening,build,interactive){
   const {sc,cx,top,u}=L,cell=u/sc;
   const isFly=opening<1, morph=k>.0001&&k<.99999, end=k>=.99999;
   const active=interactive&&pointer.x>0&&!reduced.matches, px=(pointer.x-cx)/sc,py=(pointer.y-top)/sc;
@@ -529,7 +548,8 @@ function tileField(c,L,t,k,opening,op,interactive){
       face=Math.pow(.147+.853*abs(z),.84);
     const r=v.r+2.5*sin(t*.71+v.phase), xt=r*roundness,
           yt=v.y+z*.133*r+sin(t*.72+phase)*1.45;
-    let q=end?1:morph?ramp(.0+.32*v.flight,.67+.32*v.flight,k):0;
+    // The scene already eases k. Stagger travel without easing a second time.
+    const q=end?1:morph?k+.44*(.5-v.flight)*k*(1-k):0;
     let size=v.sz*(.85+.17*z)*(.94+.05*sin(phase+t)),x=xt,y=yt;
     const targetX=v.goal.x*cell,targetY=289+v.goal.y*cell;
     let width=size*face,height=size*(.87+.16*v.rng),
@@ -538,15 +558,24 @@ function tileField(c,L,t,k,opening,op,interactive){
     if(v.rng<.2)col=min(4,col+1);
     if(col<4&&v.rng>.88&&sin(t*1.9+phase)>.59)col+=1;
     if(q>0){
-      const arc=sin(PI*q), f=arc*(.4+v.flight);
+      const arc=sin(PI*q), f=arc*(.35+.55*v.flight);
       x=mix(xt,targetX,q)+f*(170*v.drift+63*sin(v.phase+q*4.3));
-      y=mix(yt,targetY,q)+arc*(v.ar*202-51);
+      y=mix(yt,targetY,q)+arc*(v.ar*148-51);
       alpha=mix(alpha,v.lead?.97:0,q);
       if(!v.lead&&q>.9)continue;
       width=mix(width,cell*.91,q)*(1-arc*.72);
       height=mix(height,cell*.91,q)*(1-arc*.72);
       if(q>v.rng)col=v.goal.k;
       shear=shear*(1-q)+arc*v.jitter*2;
+    }
+    // Build the tree from the shoreline upwards, staggered by row.
+    if(build<1){
+      const start=(1-v.t)*.62+v.rng*.1, settled=ramp(start,start+.28,build);
+      if(!settled)continue;
+      x+=(1-settled)*v.drift*210;
+      y=mix(564+v.ar*22,y,settled);
+      width*=settled;height*=settled;alpha*=settled;
+      if(settled<.8)col=4;
     }
     if(isFly){
       const a=anchors[v.order%anchors.length], amount=ramp(v.rng*.29,.68+v.rng*.32,opening);
@@ -569,7 +598,7 @@ function tileField(c,L,t,k,opening,op,interactive){
     const ex=sin(t*(1.12+v.rng)+phase*17);
     if(q>.9&&v.lead){alpha*=.925+.075*ex;if(ex>.95)col=min(4,col+1)}
     if(v.lead&&q>.88&&ex>.983||q<.16&&z>.25&&v.rng<.175&&ex>.925)highlights.push([x-width*.35,y-height*.4,ex]);
-    const entry=[x,y,width,height,alpha*op,col,shear,roundness*(1-q)*.22];
+    const entry=[x,y,width,height,alpha,col,shear,roundness*(1-q)*.22];
     if(z<0&&q<.4)back.push(entry);else front.push(entry)
   }
   const draw=list=>{
@@ -587,7 +616,7 @@ function tileField(c,L,t,k,opening,op,interactive){
   };
   if(back.length)draw(back);draw(front);
   c.globalCompositeOperation='lighter';
-  for(const [x,y,e] of highlights)gleam(c,x,y,4+10*(e-.92)/.08,op*.86*ramp(.28,.65,opening),7,.21);
+  for(const [x,y,e] of highlights)gleam(c,x,y,4+10*(e-.92)/.08,.86*ramp(.28,.65,opening),7,.21);
   c.restore()
 }
 const sparks=Array.from({length:156},(_,i)=>{
@@ -620,7 +649,36 @@ function firework(c,x,y,rad,age,shade,opacity=1,compact=false){
   }
   c.restore();
 }
-function fest(c,t,k,L){
+// Shared scene coordinates let the water reflect both effects.
+function risingGold(c,k){
+  if(k<=0||k>=1)return;
+  c.save();c.globalCompositeOperation='lighter';
+  for(const s of sparks){
+    const u=clamp((k-s.d*.2)/.8), glow=sin(PI*u);
+    if(glow<.02)continue;
+    const x=s.x*(120+205*u)+18*sin(s.ph+u*5);
+    const y=405+s.y*128-u*(350+s.d*155);
+    lamp(c,x,y,1.3*s.r,6,glow);
+    if(s.r>1.5)gleam(c,x,y,9*glow,glow,6,u*.5);
+  }
+  c.restore();
+}
+function starShower(c,age){
+  if(age<0||age>2.6)return;
+  c.save();c.globalCompositeOperation='lighter';
+  halo(c,0,0,220,6,ramp(.75,0,age));
+  for(const s of sparks){
+    const u=(age-.55*s.d)/2;
+    if(u<0||u>1)continue;
+    const x=s.x*280*(1-(1-u)**3)+sin(s.ph+u*8)*14;
+    const y=90*s.y*u+490*u*u;
+    const glow=ramp(0,.1,u)*ramp(1,.62,u);
+    if(s.r>1.3)gleam(c,x,y,s.r*8,glow,6,u+s.ph);
+    else lamp(c,x,y,s.r*1.6,6,glow);
+  }
+  c.restore();
+}
+function fest(c,t,k,L,finale){
   const f=ramp(.43,.88,k);
   if(!f)return;
   const cu=L.u/L.sc;
@@ -636,28 +694,55 @@ function fest(c,t,k,L){
     else lamp(c,x,y,v.size,v.q<.49?4:6,a*.9)
   }
   c.restore();
-  firework(c,-cu*14.1,97,135,frac(.17+t*.235)*1.58,6,f);
-  firework(c,cu*12,71,114,frac(.41+t*.212)*1.55,3,f);
-  firework(c,cu*21.2,182,70,frac(.02+t*.27)*1.8,6,f*.9);
-  firework(c,cu*(-3.5),39,69,frac(.87+t*.25)*1.74,4,f*.73);
-  firework(c,cu*7,489,76,frac(t*.21+.69)*1.6,6,f*.83);
+  // Each burst finishes on its own clock. Later cycles never interrupt the first.
+  function burst(x,y,r,delay,duration,period,color,strength){
+    const elapsed=finale-delay;
+    if(elapsed<0)return;
+    const age=(elapsed%period)/duration;
+    firework(c,x*cu,y,r,age,color,f*strength*ramp(0,.085,age));
+  }
+  burst(-13,112,128,0,2.1,4.7,6,.86);
+  burst(13,94,117,.61,2.05,5.3,3,.82);
+  burst(0,65,123,1.24,2.24,5.7,6,.86);
+  burst(21,182,70,2.53,1.82,4.15,6,.72);
+  burst(7,489,76,3.55,1.95,5.1,6,.67);
 }
 const mirror=surface(620,140),mc=mirror.getContext('2d');
-function reflect(c,L,time,opacity){
+function reflect(c,L,time,opacity,interactive){
   const {h,w,dpr,water,cx,sc,mobile}=L;
   if(opacity<.02)return;
-  const dw=min(w*1.14,sc*1400),sx=cx-dw*.5;
-  const rh=min(h-water,sc*208),pick=581*sc;
+  // Sample the entire sky, including clicks near the edges and high bursts.
+  const rh=min(h-water,sc*208);
   mc.clearRect(0,0,620,140);
-  mc.drawImage(c.canvas,sx*dpr,(water-pick)*dpr,dw*dpr,pick*dpr,0,0,620,140);
+  mc.drawImage(c.canvas,0,0,w*dpr,water*dpr,0,0,620,140);
   c.save();c.globalCompositeOperation='lighter';
-  const lines=round(rh*.84);
+  const lines=max(1,round(rh*(economy&&c.canvas===view?.42:.84)));
   for(let j=0;j<lines;j++){
     const p=j/lines;
     let dx=sc*(1.9+9*p)*(sin(1.05*j+time*1.1)+sin(j*3.761+time*.5)*.8+cos(j*.3+time)*.71);
-    const y=clamp(1-p*(.6+.044*cos(j*2.7+time*.81))-.016*sin(j*.47+time*.77)-.027)*138;
+    const depth=p*(.55+.45*p);
+    const y=clamp(1-depth-.025*cos(j*2.7+time*.81)-.016*sin(j*.47+time*.77)-.018)*138;
     c.globalAlpha=clamp(opacity*(mobile?.19:.36)*(1-p*.71)*(.65+.35*(.5+.5*cos(j*18.13+time*.95))));
-    c.drawImage(mirror,0,y,620,2,sx+dx,water+p*rh,dw,rh/lines+.53);
+    c.drawImage(mirror,0,y,620,2,dx,water+p*rh,w,rh/lines+.53);
+  }
+  // Thin points can fall between sampled rows. Scatter their light on nearby ripples.
+  if(interactive)for(const e of clicks){
+    const age=(time-e.start)/1.65;
+    if(age<0||age>=1||e.y*h>=water)continue;
+    const x=e.x*w,r=e.r*sc,brightness=ramp(.94,.06,age);
+    const depth=1-e.y*h/water;
+    const peak=.1+.74*depth;
+    haze(c,x,water+peak*rh,r*.85,rh*.23,rgb[e.k],brightness*.31);
+    c.fillStyle=rgb[e.k];
+    for(let i=0;i<42;i++){
+      const d=dashes[i],p=.04+.92*d.x;
+      const glint=1-abs(p-peak)/.52;
+      if(glint<=0)continue;
+      const width=r*(.08+.36*d.q);
+      const drift=r*(.28*d.j+.13*sin(d.p+time*3));
+      c.globalAlpha=brightness*glint*(.32+.25*cos(time*4+d.p));
+      c.fillRect(x+drift-width/2,water+p*rh,width,max(.7,sc*1.35));
+    }
   }
   haze(c,cx,water,sc*343,sc*7,'#53b5fc',opacity*.32);
   haze(c,cx,water,sc*266,sc*2,'#b4eaff',opacity*.42);
@@ -669,11 +754,11 @@ function reflect(c,L,time,opacity){
   }
   c.restore()
 }
-function draw(c,L,t,k,opening=1,interactive=true){
+function draw(c,L,t,k,opening=1,interactive=true,build=1,finale=t){
   const {w,h,cx,water,top,sc,dpr,px,py,mobile}=L;
   c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,px,py);c.setTransform(dpr,0,0,dpr,0,0);
   const a=ramp(.26,.9,opening), p=ramp(.56,1,opening),tree=(1-ramp(.0,.56,k));
-  const ct=tree*a;
+  const ct=tree*a*ramp(.36,.95,build);
   flurry(c,L,t,a);
   c.save();c.translate(cx,top);c.scale(sc,sc);
   c.globalCompositeOperation='lighter';
@@ -686,11 +771,13 @@ function draw(c,L,t,k,opening=1,interactive=true){
   c.globalAlpha=1;c.globalCompositeOperation='source-over';
   wave(c,L,t,k,a);
   lights(c,t,ct,false);
-  fest(c,t,k,L);
+  fest(c,t,k,L,finale);
   dust(c,t,ct);
-  tileField(c,L,t,k,opening,1,interactive);
+  tileField(c,L,t,k,opening,build,interactive);
   lights(c,t,ct,true);
-  star(c,t,tree*p);
+  star(c,t,tree*p*ramp(.81,1,build));
+  if(interactive)starShower(c,t-showerStart);
+  risingGold(c,k);
   if(k>0&&k<1){
     const value=sin(PI*k)**2;
     c.globalCompositeOperation='lighter';
@@ -699,8 +786,9 @@ function draw(c,L,t,k,opening=1,interactive=true){
       lamp(c,x,y,d.size+.2,d.q<.55?6:3,value*.9)
     }
   }
-  c.restore();reflect(c,L,t,a);
+  c.restore();
   if(interactive)for(const e of clicks)firework(c,e.x*w,e.y*h,e.r*sc,(t-e.start)/1.65,e.k,.96,true);
+  reflect(c,L,t,a,interactive);
   if(opening<.58){
     c.globalAlpha=1-ramp(.03,.58,opening);
     const width=mobile?w:max(w,h*16/9), height=width*9/16;
@@ -717,13 +805,33 @@ function draw(c,L,t,k,opening=1,interactive=true){
 }
 const narrow=matchMedia('(max-aspect-ratio:11/10), (max-width:760px) and (min-height:585px)');
 const screen2d=view.getContext('2d',{alpha:true});
-let L,phase=0,from=0,destination=0,display=0,moveStart=-8;
+let L,phase=0,from=0,destination=0,display=0,moveStart=-8,fireworkStart=0;
 let opening=1,time=0,film=false,position=0,paused=false,previous=0,awake=0,noticeId;
 const messages=[
   {first:'Frohe',second:'Weihnachten',line1:'Danke für jedes „Klar!“ auf ein „Hast du kurz?“',line2:'Genießt die freien Tage.'},
   {first:'Frohes',second:'neues Jahr',line1:'Das erste „Hast du kurz?“ im neuen Jahr',line2:'ist hoffentlich eine Einladung zum Kaffee.'}
 ];
-const DURATION=20;
+const DURATION=20,FILM_FIREWORKS=13.1;
+let intro=!reduced.matches,showerStart=-Infinity,glowTimer;
+try{if(sessionStorage.getItem('blaue-stunde-2026'))intro=false}catch{}
+function finishIntro(){
+  if(!intro)return;
+  intro=false;
+  try{sessionStorage.setItem('blaue-stunde-2026','1')}catch{}
+}
+function resetStar(){
+  clearTimeout(glowTimer);
+  $('treeStar').classList.remove('lit');
+  showerStart=-Infinity;
+}
+$('treeStar').onclick=()=>{
+  resetStar();
+  if(reduced.matches){
+    $('treeStar').classList.add('lit');
+    glowTimer=setTimeout(resetStar,2600);
+  }else showerStart=time;
+  if(hasSound)accent(1);
+};
 function textFor(n){
   if(n===display)return;
   display=n;
@@ -737,7 +845,10 @@ function textFor(n){
 }
 function size(){
   const w=frame.clientWidth,h=frame.clientHeight;
-  L=layout(w,h,max(.76,min(devicePixelRatio||1,2.1,sqrt(3300000/(w*h)))),narrow.matches);
+  const dpr=max(.76,min(devicePixelRatio||1,2.1,sqrt((economy?1500000:3300000)/(w*h))));
+  if(L&&L.w===w&&L.h===h&&L.dpr===dpr&&L.mobile===narrow.matches)return;
+  L=layout(w,h,dpr,narrow.matches);
+  $('treeStar').style.left=L.cx+'px';$('treeStar').style.top=L.top+'px';
   for(const canvas of [view,$('night')]){canvas.width=L.px;canvas.height=L.py}
   bg($('night').getContext('2d'),L);
   showFrame();
@@ -745,7 +856,10 @@ function size(){
 function renderTime(){return film?position+2:(reduced.matches?1.36:time)}
 function showFrame(){
   if(!L)return;
-  let o=1;
+  if(intro&&(time>=2.55||reduced.matches))finishIntro();
+  const build=intro?clamp(time/2):1;
+  let o=intro?ramp(1.95,2.55,time):1;
+  if($('copy').inert!==intro)$('copy').inert=intro;
   if(film){
     opening=ramp(1.38,5.64,position);
     phase=ramp(10.3,13.55,position);
@@ -756,19 +870,36 @@ function showFrame(){
     o=ramp(4.22,5.6,position);
     $('brand').style.opacity=o;
   }else if(phase!==destination){
-    phase=mix(from,destination,reduced.matches?1:ramp(0,2.24,time-moveStart));
+    phase=mix(from,destination,reduced.matches?1:ramp(0,2.65,time-moveStart));
     if(abs(phase-destination)<.00001)phase=destination;
   }
+  const hideStar=film||intro||destination!==0||phase!==0;
+  if($('treeStar').hidden!==hideStar)$('treeStar').hidden=hideStar;
   textFor(phase<.5?0:1);
   const a=o*max(ramp(.5,.12,phase),ramp(.5,.87,phase));
   $('copy').style.opacity=a;
   $('copy').style.translate='0 '+((1-a)*10)+'px';
-  draw(screen2d,L,renderTime(),phase,opening);
+  const finale=film?position-FILM_FIREWORKS:reduced.matches?1.1:time-fireworkStart;
+  draw(screen2d,L,renderTime(),phase,opening,true,build,finale);
+}
+// Only one pending callback. Static cards and paused films need no polling.
+let pending=0,economy=false,slowFrames=0;
+function schedule(){
+  if(!pending&&!document.hidden&&(film?!paused:!reduced.matches))pending=requestAnimationFrame(advance);
 }
 function advance(stamp){
+  pending=0;
+  if(document.hidden||paused||(!film&&reduced.matches))return;
   const dt=previous?(stamp-previous)*.001:0;
   if(!previous)previous=stamp;
-  if(dt>=.029&&!(film&&paused)){
+  const moving=film?position>=10.3&&position<16.6:
+    phase!==destination||(destination&&time-fireworkStart<3.5)||clicks.length>0||time-showerStart<2.6;
+  const interval=moving?(economy?.029:.015):(economy?.045:.029);
+  if(dt>=interval){
+    if(!economy){
+      slowFrames=dt>.05?slowFrames+1:max(0,slowFrames-1);
+      if(slowFrames>=12){economy=true;size()}
+    }
     previous=stamp;
     if(film){
       position=min(DURATION,position+dt);
@@ -780,11 +911,14 @@ function advance(stamp){
     }
     if(!reduced.matches||film||phase!==destination)showFrame();
   }
-  requestAnimationFrame(advance)
+  schedule()
 }
 function switchCard(){
   if(film)return;
+  finishIntro();resetStar();
+  if(document.activeElement===$('treeStar'))$('switch').focus();
   from=phase;destination=1-destination;moveStart=time;
+  if(destination&&from<.43)fireworkStart=time+2.28;
   if(reduced.matches)showFrame();
   if(hasSound)accent(destination);
 }
@@ -795,21 +929,23 @@ function notify(text){
 }
 function wake(){awake=performance.now();frame.classList.remove('buttons-hidden')}
 function updatePause(){
-  wake();assist($('pause'),paused?'Film fortsetzen':'Film anhalten');
+  schedule();wake();assist($('pause'),paused?'Film fortsetzen':'Film anhalten');
   $('pauseIcon').setAttribute('d',paused?'M7 4L20 12 7 20Z':'M8 5v14m8-14v14');
   $('pauseIcon').setAttribute('fill',paused?'currentColor':'none');
   $('pauseIcon').setAttribute('stroke-width',paused?'1.5':'4');
   if(hasSound)score();
 }
 function startFilm(){
+  finishIntro();resetStar();
   film=true;position=0;previous=0;paused=false;clicks.length=0;
   frame.classList.add('film');$('player').hidden=false;
   $('pause').focus({preventScroll:true});updatePause();showFrame()
 }
 function stopFilm(){
   time=position+2;film=false;opening=1;phase=destination=+(position>=11.91);
-  paused=false;frame.classList.remove('film');wake();$('player').hidden=true;
-  $('brand').style.opacity=1;$('play').focus({preventScroll:true});showFrame();
+  fireworkStart=FILM_FIREWORKS+2;
+  paused=false;previous=0;frame.classList.remove('film');wake();$('player').hidden=true;
+  $('brand').style.opacity=1;$('play').focus({preventScroll:true});showFrame();schedule();
   if(hasSound)score()
 }
 $('switch').onclick=switchCard;$('play').onclick=startFilm;
@@ -831,6 +967,7 @@ document.addEventListener('keydown',e=>{
 document.addEventListener('visibilitychange',()=>{
   previous=0;
   if(document.hidden&&film&&!paused){paused=true;updatePause()}
+  schedule();
   if(audio&&hasSound){if(document.hidden)audio.suspend();else audio.resume()}
 });
 frame.addEventListener('pointermove',e=>{
@@ -937,8 +1074,10 @@ async function init(){
   logo();size();
   new ResizeObserver(()=>size()).observe(frame);
   window.addEventListener('resize',size);
-  reduced.addEventListener('change',()=>{clicks=[];showFrame()});
-  requestAnimationFrame(advance)
+  reduced.addEventListener('change',()=>{
+    clicks=[];resetStar();previous=0;showFrame();schedule()
+  });
+  schedule()
 }
 init();
 })();
