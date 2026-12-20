@@ -359,7 +359,6 @@ function star(c,t,fade){
   gleam(c,0,0,39,fade*.75,6);lamp(c,0,0,6,7,fade);c.restore();
 }
 // The projected mark is drawn from the supplied image. Its white paper becomes transparent on the dark sky.
-const logoPoints=[];
 function logo(){
   const c=$('logo').getContext('2d',{willReadFrequently:true});
   c.drawImage($('original'),0,153,1536,669,0,0,528,230);
@@ -370,12 +369,6 @@ function logo(){
     b[i]=b[i]*.78+18;b[i+1]=b[i+1]*1.09+13;b[i+2]=255;
   }
   c.putImageData(bytes,0,0);
-  // Start the flying tiles inside the bright pixels of the actual logo.
-  for(let y=4;y<230;y+=8)for(let x=4;x<528;x+=8){
-    const i=4*(528*y+x);
-    if(b[i+3]>130&&b[i+1]>80)logoPoints.push([x/528,y/230]);
-  }
-  if(!logoPoints.length)logoPoints.push([.65,.55]);
 }
 function layout(w,h,dpr=1,mobile=false){
   const horizon=mobile?h*.464:h*.82, cx=mobile?w*.5:w*.5+min(w*.226,h*.416);
@@ -385,7 +378,8 @@ function layout(w,h,dpr=1,mobile=false){
   const u=sx/49;
   const rh=horizon/.82,rw=mobile?max(w,rh*1.32):max(w,h*1.31);
   const lakeX=-(rw-w)*(mobile?.16:.23);
-  return {w,h,mobile,cx,sc,water,top,horizon,u,dpr,rw,rh,lakeX,px:round(w*dpr),py:round(h*dpr)};
+  const lakeDepth=min(rh-water,208*sc);
+  return {w,h,mobile,cx,sc,water,lakeDepth,top,horizon,u,dpr,rw,rh,lakeX,px:round(w*dpr),py:round(h*dpr)};
 }
 function bg(c,L){
   const {w,h,mobile,cx,water,top,rh,sc,dpr}=L;
@@ -456,14 +450,15 @@ function spiral(u,time,off=0){
   const angle=-(u*4.34+.04)*TAU+.14*sin(time*.45)+off, r=13+260*pow(max(u,0),1.25);
   return [r*sin(angle),21+u*520+cos(angle)*r*.134,cos(angle)];
 }
-function lights(c,time,fade,front){
+function lights(c,time,fade,front,build){
   if(fade<.005)return;
   c.save();c.globalCompositeOperation='lighter';c.lineJoin='round';c.lineCap='round';
   const step=economy&&c.canvas===view?2:1;
+  const tip=1-ramp(.14,.94,build);
   for(let n=0;n<10;n++){
     let go=false;c.beginPath();
     const shift=n<4?0:.037*(n-6.2),amp=n<4?0:4+(n-4)*1.5;
-    for(let i=0;i<515;i+=step){
+    for(let i=floor(515*tip);i<515;i+=step){
       let u=(i+.25)/515;
       const [x,y,z]=spiral(u,time,shift),y1=y+amp*sin(38*u+n*.954+time*.53);
       if(front?z>=-.035:z<-.035){if(go)c.lineTo(x,y1);else c.moveTo(x,y1);go=true}else go=false;
@@ -474,14 +469,14 @@ function lights(c,time,fade,front){
   for(let i=0;i<glitter.length;i+=step){
     const g=glitter[i];
     const u=frac(g.u-time*.007),[x,y,z]=spiral(u,time);
-    if(front?z<0:z>=0)continue;
+    if(u<tip||(front?z<0:z>=0))continue;
     const a=fade*(front?.74:.2)*(.63+.36*sin(g.p+time*g.v));
     let v=g.r*(.64+.48*u);
     lamp(c,x+g.dr*(8+10*u),y+g.dy*(12+12*u),v,g.k,a);
   }
   for(let i=0;i<146;i++){
     const u=frac(pow((i+.4)/146,.76)-time*.009),[x,y,z]=spiral(u,time);
-    if(front?z<0:z>=0)continue;
+    if(u<tip||(front?z<0:z>=0))continue;
     const pulse=.5+.5*cos(i*67+time*(1.9+i%3)*.84);
     if(i%9===1) gleam(c,x,y,(5+16*pulse)*(.6+u*.44),fade*.8,6,.22);
     else lamp(c,x,y,(.93+1.77*pulse)*(.5+u*.7),i%4?6:5,fade*(.75+.23*pulse));
@@ -521,21 +516,36 @@ function cabin(c,L,t,alpha,dolly){
   }
   c.restore();
 }
+// Keep a path stable when scrubbing the film, but vary it on each visit.
+const skyPhase=Math.random();
 function shootingStar(c,L,t,alpha){
-  // Deterministic timing also works when seeking in the film.
   const cycle=floor(t/22),age=t-cycle*22-6-3*sin(cycle*2.4);
-  if(age<0||age>1.8)return;
-  const x=L.w*((L.mobile?.92:.65)+.055*sin(cycle*3.7)),y=L.h*(L.mobile?.09:.022);
-  const span=min(L.w*(L.mobile?.35:.23),L.h*.35),head=ramp(-.4,1.6,age);
+  const a=frac(skyPhase+cycle*.618034),b=frac(skyPhase*7.9+cycle*.414214);
+  const life=1.28+.47*b;
+  if(age<0||age>=life)return;
+  // Keep the trail clear of the text and controls.
+  const right=a>.5, mobile=L.mobile, u=age/life;
+  const startX=(mobile?(right?.92:.08):(right?.94:.35))+.08*(b-.5);
+  const startY=mobile?.105+.05*b:right?.15+.08*b:.025+.045*b;
+  const length=min(L.w*(mobile?.26:right?.17:.25),L.h*.4)*(.8+.2*frac(5*a));
+  const dx=right?-length:length,dy=length*(.23+.24*frac(3*b));
+  const x=startX*L.w+dx*u,y=startY*L.h+dy*u;
+  const opacity=alpha*ramp(0,.15,u)*ramp(1,.58,u);
+  const trail=min(u,.26+.1*a);
   c.save();c.globalCompositeOperation='lighter';
-  for(let i=0;i<70;i++){
-    const u=head-i*.004;
-    if(u<0)break;
-    const glow=alpha*ramp(0,.23,age)*ramp(1.8,.85,age)*(1-i/70);
-    const px=x-u*span,py=y+u*span*.42;
-    if(!i)gleam(c,px,py,8,glow,6,.45);
-    lamp(c,px,py,1.3,4,glow*.62);
+  c.translate(x,y);c.rotate(Math.atan2(dy,dx));
+  const span=sqrt(dx*dx+dy*dy)*trail;
+  if(span>.5){
+    const tail=c.createLinearGradient(-span,0,0,0);
+    tail.addColorStop(0,'#66cfff00');tail.addColorStop(.65,'#94ddff8a');tail.addColorStop(1,'#fff5dd');
+    c.fillStyle=tail;
+    for(const width of [4,1.35,.55]){
+      c.globalAlpha=opacity*(width>2?.1:width>1?.32:1);
+      c.beginPath();c.moveTo(-span,0);c.lineTo(0,width);c.lineTo(0,-width);c.fill();
+    }
   }
+  lamp(c,0,0,2.4,6,opacity);
+  halo(c,0,0,15,4,opacity*.48);
   c.restore();
 }
 function flurry(c,L,t,alpha){
@@ -606,11 +616,34 @@ function wave(c,L,t,k,f){
   }
   c.restore();
 }
-// Rasterize the implicit heart curve once. Each tile retains its target on the way back.
+// Space the small glass tiles by arc length along a single open-centred outline.
 const heart=[];
-for(let j=-12;j<=12;j++)for(let i=-13;i<=13;i++){
-  const x=i/10,y=-j/10;
-  if((x*x+y*y-1)**3<=x*x*y**3)heart.push([i*19,j*19+307]);
+for(const side of [-1,1]){
+  let lastX=0,lastY=196,distance=0;
+  for(let i=0;i<=400;i++){
+    const u=i*PI/400;
+    const x=side*156*sin(u)**3;
+    const y=246-10*(13*cos(u)-5*cos(2*u)-2*cos(3*u)-cos(4*u));
+    distance+=Math.hypot(x-lastX,y-lastY);
+    lastX=x;lastY=y;
+    if(distance<13.2)continue;
+    distance-=13.2;
+    heart.push({x,y,u});
+  }
+}
+function heartLight(c,t,love){
+  if(love<=0)return;
+  c.save();c.globalCompositeOperation='lighter';
+  const sweep=clamp((time-heartStart-.75)/2.3);
+  for(const [i,p] of heart.entries()){
+    const glow=love*(.48+.24*sin(t*2+p.u*6));
+    halo(c,p.x,p.y,29,2,glow*.42);
+    const scatter=sparks[i];
+    lamp(c,p.x+scatter.x*23,p.y+scatter.y*20,.95,4,glow);
+    const flare=1-abs(sweep-p.u/PI)*14;
+    if(flare>0)gleam(c,p.x,p.y,12,love*flare,6,.25);
+  }
+  c.restore();
 }
 function tileField(c,L,t,k,opening,build,interactive,love){
   const {sc,cx,top,u}=L,cell=u/sc;
@@ -645,23 +678,12 @@ function tileField(c,L,t,k,opening,build,interactive,love){
       if(q>v.rng)col=v.goal.k;
       shear=shear*(1-q)+arc*v.jitter*2;
     }
-    // Build the tree from the shoreline upwards, staggered by row.
+    // A soft upward reveal. Each facet stays near its final position.
     if(build<1){
-      const start=(1-v.t)*.62+v.rng*.1, settled=ramp(start,start+.28,build);
-      if(!settled&&v.order>=54)continue;
-      if(v.order<54){
-        const [lx,ly]=logoPoints[(v.order*37)%logoPoints.length],box=L.logoBox;
-        const u=ramp(start*.76,start+.28,build);
-        x=mix((box.x+lx*box.width-cx)/sc,x,u);
-        y=mix((box.y+ly*box.height-top)/sc,y,u)-sin(PI*u)*85;
-        width=mix(12,width,u);height=mix(12,height,u);
-        alpha=mix(.92,alpha,u)*ramp(0,.06,u);
-      }else{
-        x+=(1-settled)*v.drift*210;
-        y=mix(564+v.ar*22,y,settled);
-        width*=settled;height*=settled;alpha*=settled;
-      }
-      if(settled<.8)col=4;
+      const start=(1-v.t)*.65+v.rng*.055, settled=ramp(start,start+.29,build);
+      if(!settled)continue;
+      y+=16*(1-settled);
+      width*=.72+.28*settled;height*=.72+.28*settled;alpha*=settled;
     }
     if(isFly){
       const a=anchors[v.order%anchors.length], amount=ramp(v.rng*.29,.68+v.rng*.32,opening);
@@ -679,11 +701,11 @@ function tileField(c,L,t,k,opening,build,interactive,love){
     if(love){
       const point=heart[v.order];
       if(point){
-        const beat=1+.026*sin(t*5);
-        x=mix(x,point[0]*beat,love);y=mix(y,300+(point[1]-300)*beat,love);
-        width=mix(width,16*beat,love);height=mix(height,16*beat,love);
-        shear*=1-love;alpha=mix(alpha,.96,love);
-        if(love>v.rng)col=v.rng<.06?6:point[1]<210?3:point[1]<330?2:1;
+        x=mix(x,point.x,love);y=mix(y,point.y,love);
+        const sz=10.2+1.5*sin(point.u*2+t*1.35);
+        width=mix(width,sz,love);height=mix(height,sz,love);
+        shear*=1-love;alpha=mix(alpha,.88+.1*cos(t+point.u*6),love);
+        if(love>v.rng)col=point.y<185?3:point.y<295?2:1;
       }else alpha*=1-love;
     }
     if(width<.24||alpha<.014)continue;
@@ -693,7 +715,8 @@ function tileField(c,L,t,k,opening,build,interactive,love){
     }
     const ex=sin(t*(1.12+v.rng)+phase*17);
     if(q>.9&&v.lead){alpha*=.925+.075*ex;if(ex>.95)col=min(4,col+1)}
-    if(v.lead&&q>.88&&ex>.983||q<.16&&z>.25&&v.rng<.175&&ex>.925)highlights.push([x-width*.35,y-height*.4,ex]);
+    if((v.lead&&q>.88&&ex>.983)||(q<.16&&z>.25&&v.rng<.175&&ex>.925))
+      highlights.push([x-width*.35,y-height*.4,ex,alpha]);
     const entry=[x,y,width,height,alpha,col,shear,roundness*(1-q)*(1-love)*.22];
     if(z<0&&q<.4)back.push(entry);else front.push(entry)
   }
@@ -712,7 +735,7 @@ function tileField(c,L,t,k,opening,build,interactive,love){
   };
   if(back.length)draw(back);draw(front);
   c.globalCompositeOperation='lighter';
-  for(const [x,y,e] of highlights)gleam(c,x,y,4+10*(e-.92)/.08,.86*ramp(.28,.65,opening),7,.21);
+  for(const [x,y,e,b] of highlights)gleam(c,x,y,4+10*(e-.92)/.08,.86*clamp(b*3)*(1-love)*ramp(.28,.65,opening),7,.21);
   c.restore()
 }
 const sparks=Array.from({length:156},(_,i)=>{
@@ -808,7 +831,7 @@ function reflect(c,L,time,opacity,interactive){
   const {h,w,dpr,water,cx,sc,mobile}=L;
   if(opacity<.02)return;
   // Sample the entire sky, including clicks near the edges and high bursts.
-  const rh=min(h-water,sc*208);
+  const rh=L.lakeDepth;
   mc.clearRect(0,0,620,140);
   mc.drawImage(c.canvas,0,0,w*dpr,water*dpr,0,0,620,140);
   c.save();c.globalCompositeOperation='lighter';
@@ -851,29 +874,69 @@ function reflect(c,L,time,opacity,interactive){
   c.restore()
 }
 let rings=[];
-const pond=surface(360,128),pondCtx=pond.getContext('2d');
+// Only resample a small patch around the impact. The rest of the lake stays on the GPU.
+const pw=320,ph=108,pond=surface(pw,ph);
+const pondCtx=pond.getContext('2d',{willReadFrequently:true});
+const displaced=pondCtx.createImageData(pw,ph);
 function ripple(c,L,t,e){
   const age=t-e.start;
   if(age<0||age>=2.4)return;
-  const x=e.x*L.w,y=L.water+e.y*(L.h-L.water);
-  const r=min(165,max(85,L.sc*175)),h=r*.31,fade=ramp(2.4,.65,age);
-  // Capture the lake and the live reflection once, then displace narrow elliptical bands.
-  pondCtx.clearRect(0,0,360,128);
+  const depth=e.y*L.lakeDepth, x=e.x*L.w,y=L.water+depth;
+  const near=e.y,r=min(190,max(76,L.sc*186))*(.8+.28*near);
+  const h=r*(.22+.13*near),dpr=L.dpr;
+  pondCtx.clearRect(0,0,pw,ph);
   for(const layer of [$('night'),c.canvas])
-    pondCtx.drawImage(layer,(x-r)*L.dpr,(y-h)*L.dpr,2*r*L.dpr,2*h*L.dpr,0,0,360,128);
-  c.save();c.beginPath();c.rect(0,L.water,L.w,L.h-L.water);c.clip();
-  c.translate(x,y);c.scale(1,.31);
-  for(let i=0;i<4;i++){
-    const u=(age-i*.19)/2.4;
-    if(u<=0)continue;
-    const radius=r*(1-(1-u)**1.5);
-    c.save();c.beginPath();c.arc(0,0,radius,0,TAU);
-    c.arc(0,0,max(0,radius-7),0,TAU,true);c.clip('evenodd');
-    c.globalAlpha=fade*.9;
-    c.drawImage(pond,-r,-r+(i%2?7:-7)*fade,2*r,2*r);
-    c.restore();
-    c.globalAlpha=fade*(.46-i*.07);c.lineWidth=1.6;c.strokeStyle=icicle;
-    c.beginPath();c.arc(0,0,radius,0,TAU);c.stroke();
+    pondCtx.drawImage(layer,(x-r)*dpr,(y-h)*dpr,2*r*dpr,2*h*dpr,0,0,pw,ph);
+  const src=pondCtx.getImageData(0,0,pw,ph).data,out=displaced.data;
+  out.fill(0);
+  // A damped wave packet. Perspective compresses the far side of the splash.
+  const front=156*(1-Math.exp(-age*1.22));
+  const strength=ramp(2.4,.42,age)/(1+.46*age);
+  const spacing=3.45+age*1.33;
+  const shoreline=ph*.5*(1-depth/h);
+  const bottom=ph*.5*(1+(L.lakeDepth-depth)/h);
+  const left=max(0,Math.ceil(pw*.5*(1-x/r))),right=min(pw-1,floor(pw*.5*(1+(L.w-x)/r)));
+  const lastRow=min(ph-2,floor(ph*.5*(1+(L.h-y)/h))-2);
+  for(let j=max(1,Math.ceil(shoreline));j<ph-1;j++){
+    const dy=(j-ph/2)*3.1, z=dy/(1+dy*.00155);
+    const chop=sin(j*3.761+t*.5)+.57*cos(j*1.05+t*1.1);
+    const rough=2.1*chop+1.4*sin(j*.47+t);
+    if(abs(z)>front+18||j>bottom)continue;
+    const visibility=ramp(shoreline,shoreline+3,j)*(L.mobile?ramp(bottom,bottom-18,j):1);
+    for(let i=1;i<pw-1;i++){
+      const dx=i-pw/2+rough;
+      const d=sqrt(dx*dx+z*z+1);
+      const q=(front-d+rough*.66+1.8*sin(i*.083+t+j*.36))/spacing;
+      if(q< -2||q>16)continue;
+      const envelope=strength*ramp(-2,1,q)*ramp(16,1,q)*ramp(158,135,d);
+      const slope=sin(q*(.98+.017*q)+age*2.7)*envelope;
+      const ny=z/d, nx=dx/d;
+      // Refract the current background and reflection along the local surface normal.
+      const sy=max(0,min(lastRow,j+slope*ny*11));
+      const sx=min(right,max(left,round(i+nx*slope*6)));
+      const a=4*(floor(sy)*pw+sx),b=a+4*pw,k=4*(j*pw+i);
+      const glint=max(0,slope*ny+envelope*.26)*(.55+.4*chop+.2*sin(i*.16-j));
+      const flicker=.65+.35*sin(i*.135+chop*1.3+t*2)+.18*cos(i*.039-j*.7);
+      const shine=max(0,glint*flicker)*(.36+src[a+2]/200);
+      for(let channel=0;channel<3;channel++){
+        const color=mix(src[a+channel],src[b+channel],frac(sy));
+        out[k+channel]=color*(1+.26*slope*ny)+shine*(channel===0?90:channel===1?150:185);
+      }
+      out[k+3]=min(255,envelope*560)*visibility;
+    }
+  }
+  pondCtx.putImageData(displaced,0,0);
+  c.save();
+  c.drawImage(pond,x-r,y-h,2*r,2*h);
+  // The very short first impact throws a few pinpricks of light back into the water.
+  if(age<.4){
+    c.globalCompositeOperation='lighter';
+    for(let i=0;i<11;i++){
+      const s=sparks[i],u=age/(.18+.21*s.d);
+      if(u>1)continue;
+      const px=x+r*.17*s.x*u,py=y-r*(.065+.11*s.d)*4*u*(1-u)+s.y*h*.1*u;
+      lamp(c,px,py,.55+.52*s.r,4,.72*(1-u));
+    }
   }
   c.restore();
 }
@@ -882,7 +945,7 @@ function draw(c,L,t,k,opening=1,interactive=true,build=1,finale=t,dolly=0){
   c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,px,py);c.setTransform(dpr,0,0,dpr,0,0);
   const a=ramp(.26,.9,opening), p=ramp(.56,1,opening),tree=(1-ramp(.0,.56,k));
   const love=interactive?heartAmount():0;
-  const ct=tree*a*ramp(.36,.95,build)*(1-love);
+  const ct=tree*a*ramp(.14,.66,build)*(1-love);
   cabin(c,L,t,a,dolly);
   shootingStar(c,L,t,a);
   flurry(c,L,t,a);
@@ -896,12 +959,13 @@ function draw(c,L,t,k,opening=1,interactive=true,build=1,finale=t,dolly=0){
   }
   c.globalAlpha=1;c.globalCompositeOperation='source-over';
   wave(c,L,t,k,a);
-  lights(c,t,ct,false);
+  lights(c,t,ct,false,build);
   fest(c,t,k*(1-love),L,finale);
-  dust(c,t,ct);
+  dust(c,t,ct*ramp(.56,.94,build));
   tileField(c,L,t,k,opening,build,interactive,love);
-  lights(c,t,ct,true);
-  star(c,t,tree*p*ramp(.81,1,build)*(1-love));
+  heartLight(c,t,love);
+  lights(c,t,ct,true,build);
+  star(c,t,tree*p*ramp(.88,1,build)*(1-love));
   if(interactive)starShower(c,t-showerStart);
   risingGold(c,k);
   if(k>0&&k<1){
@@ -963,6 +1027,7 @@ try{if(sessionStorage.getItem('blaue-stunde-2026'))intro=false}catch{}
 function finishIntro(){
   if(!intro)return;
   intro=false;
+  $('logo').style.removeProperty('filter');
   try{sessionStorage.setItem('blaue-stunde-2026','1')}catch{}
 }
 function resetStar(){
@@ -994,8 +1059,6 @@ function size(){
   const dpr=max(.76,min(devicePixelRatio||1,2.1,sqrt((economy?1500000:3300000)/(w*h))));
   if(L&&L.w===w&&L.h===h&&L.dpr===dpr&&L.mobile===narrow.matches)return;
   L=layout(w,h,dpr,narrow.matches);
-  const rect=$('logo').getBoundingClientRect(),bounds=frame.getBoundingClientRect();
-  L.logoBox={x:rect.left-bounds.left,y:rect.top-bounds.top,width:rect.width,height:rect.height};
   $('treeStar').style.left=L.cx+'px';$('treeStar').style.top=L.top+'px';
   for(const canvas of [view,$('night')]){canvas.width=L.px;canvas.height=L.py;canvas.style.transformOrigin=L.cx+'px '+L.water+'px'}
   bg($('night').getContext('2d'),L);
@@ -1007,6 +1070,10 @@ function showFrame(){
   if(intro&&(time>=2.55||reduced.matches))finishIntro();
   const build=intro?clamp(time/2):1;
   let o=intro?ramp(1.95,2.55,time):1;
+  if(intro){
+    const glow=sin(PI*ramp(0,1.3,time));
+    $('logo').style.filter='brightness('+(1+.55*glow)+') drop-shadow(0 0 14px rgba(8,126,255,'+(.2+.42*glow)+'))';
+  }
   $('date').style.opacity=intro?o:1;
   if($('copy').inert!==intro)$('copy').inert=intro;
   if(film){
@@ -1049,7 +1116,7 @@ function advance(stamp){
   const dt=previous?(stamp-previous)*.001:0;
   if(!previous)previous=stamp;
   const moving=film?position>=10.3&&position<16.6:
-    phase!==destination||time-heartStart<4||rings.length||time-pulseStart<1.65||(destination&&time-fireworkStart<3.5)||clicks.length>0||time-showerStart<2.6;
+    intro||phase!==destination||time-heartStart<4||rings.length||time-pulseStart<1.65||(destination&&time-fireworkStart<3.5)||clicks.length>0||time-showerStart<2.6;
   const interval=moving?(economy?.029:.015):(economy?.045:.029);
   if(dt>=interval){
     if(!economy){
@@ -1149,15 +1216,17 @@ frame.addEventListener('pointerleave',()=>pointer.x=-1e4);
 frame.addEventListener('focusin',wake);
 view.addEventListener('click',e=>{
   if(film){wake();return}
-  if(reduced.matches||!L||!$('downloads').hidden)return;
+  if(!L||!$('downloads').hidden)return;
   const depth=e.offsetY-L.water;
-  if(depth>=0&&depth<=min(L.h-L.water,L.sc*208)){
-    rings.push({x:e.offsetX/L.w,y:depth/(L.h-L.water),start:time});
+  if(depth>=0&&depth<=L.lakeDepth){
+    const x=e.offsetX/L.w;
+    splash(x);
+    if(reduced.matches)return;
+    rings.push({x,y:depth/L.lakeDepth,start:time});
     if(rings.length>3)rings.shift();
-    if(hasSound)ping(81,0,.017,1.4);
     return;
   }
-  if(depth>0||touchWave(e.offsetX,e.offsetY))return;
+  if(reduced.matches||depth>0||touchWave(e.offsetX,e.offsetY))return;
   clicks.push({x:e.offsetX/L.w,y:e.offsetY/L.h,r:rand(66,114),start:time,k:random()<.58?6:3});
   if(clicks.length>6)clicks.shift();
   if(hasSound)ping([69,71,74,78,81][floor(random()*5)],0,.037,2.05);
@@ -1223,6 +1292,51 @@ function ping(note,delay,peak,length,partials=piano){
     g.gain.exponentialRampToValueAtTime(.00001,when+length*tail);
     o.connect(g);g.connect(master);o.start(when);o.stop(when+length*tail+.03)
   }
+}
+// A sharp entry and a softer, lower splash as the water folds back in.
+function splash(x){
+  if(!hasSound||!master)return;
+  const rate=min(32000,audio.sampleRate);
+  const buffer=audio.createBuffer(1,round(rate*.52),rate),data=buffer.getChannelData(0);
+  const vary=()=>.86+.28*Math.random();
+  function spray(at,low,high,decay,level){
+    const a=1-Math.exp(-TAU*low/rate),b=1-Math.exp(-TAU*high/rate);
+    const fade=Math.exp(-1/(rate*decay));
+    let dark=0,bright=0;
+    for(let i=round(rate*at),j=0;i<data.length&&j<rate*decay*7;i++,j++){
+      const t=j/rate,white=Math.random()*2-1;
+      dark+=a*(white-dark);bright+=b*(white-bright);
+      data[i]+=(bright-dark)*level*ramp(0,.002,t);
+      level*=fade;
+    }
+  }
+  // Trapped air makes many short, slightly rising resonances of different sizes.
+  function bubble(at,hz,level,decay){
+    const fade=Math.exp(-1/(rate*decay));
+    for(let i=round(rate*at),j=0;i<data.length&&j<rate*decay*7;i++,j++){
+      const t=j/rate,u=t/decay;
+      data[i]+=level*sin(TAU*hz*t*(1+.055*u))*ramp(0,.0015,t);
+      level*=fade;
+    }
+  }
+  const back=.125*vary();
+  spray(0,1150,7700,.029,.14);
+  spray(back,320,3500,.054,.15);
+  bubble(.003,520*vary(),.074,.015);
+  bubble(back+.004,285*vary(),.093,.022);
+  for(let i=0;i<52;i++){
+    const at=i<20?0:back, delay=Math.random()**2*(at?.24:.08);
+    const hz=(at?420:940)+2600*Math.random()**2;
+    bubble(at+delay,hz,.031*vary()/(1+delay*14),.006+6/hz);
+  }
+  const source=audio.createBufferSource();
+  source.buffer=buffer;
+  if(audio.createStereoPanner){
+    const pan=audio.createStereoPanner();
+    pan.pan.value=(x-.5)*.84;
+    source.connect(pan);pan.connect(master);
+  }else source.connect(master);
+  source.start();
 }
 function accent(to,duration=0){
   (to?[66,69,74,78,81]:[76,74,69,66,62]).forEach((n,i)=>ping(n,i*(duration/4||.228),.042,3.5));

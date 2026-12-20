@@ -197,12 +197,22 @@ test('Lokale Mitternacht bestimmt das Startmotiv, Weihnachten bleibt erreichbar'
 test('Logo, Herz, Wellen und Sternschnuppe im Zeitverlauf',async t=>{
   const page=await card(t,900,600,'no-preference',html,true);
   const step=n=>page.evaluate(n=>window.stepFrames(n),n);
+  const opaque=(x,y,w,h)=>page.evaluate(([x,y,w,h])=>{
+    const canvas=document.getElementById('scene'),scale=canvas.width/900;
+    const data=canvas.getContext('2d').getImageData(x*scale,y*scale,w*scale,h*scale).data;
+    let pixels=0;
+    for(let i=3;i<data.length;i+=4)if(data[i]>160)pixels++;
+    return pixels*4/data.length;
+  },[x,y,w,h]);
   await step(9);
+  assert.ok(await opaque(110,80,330,200)<.001,'Freier Himmel zwischen Logo und Baum');
   await shot(page,'logo');
   await step(19);
   await page.evaluate(()=>document.querySelector('#logoButton').click());
   await step(15);
   assert.ok(await page.isHidden('#treeStar'));
+  assert.ok(await opaque(616,251,74,57)<.01,'Die Mitte des Herzens bleibt frei');
+  assert.ok(await opaque(545,195,216,185)>.025,'Die Kontur ist sichtbar');
   await shot(page,'herz');
   await step(26);
   assert.ok(await page.isVisible('#treeStar'));
@@ -216,6 +226,70 @@ test('Logo, Herz, Wellen und Sternschnuppe im Zeitverlauf',async t=>{
   await shot(page,'impuls');
   await step(6);
   await shot(page,'see');
+});
+
+test('Sternschnuppen variieren zwischen Aufrufen und bleiben beim Spulen auf ihrer Bahn',async t=>{
+  async function sky(seed){
+    const content=html.replace('<head>','<head><script>Math.random=()=>'+seed+'</script>');
+    const page=await card(t,900,600,'no-preference',content,true);
+    return page.evaluate(()=>{
+      document.getElementById('play').click();
+      document.getElementById('pause').click();
+      const seek=document.getElementById('seek');
+      const canvas=document.getElementById('scene'),ctx=canvas.getContext('2d');
+      const sample=position=>{
+        seek.value=position;
+        seek.dispatchEvent(new Event('input'));
+        return [250,690].map(x=>{
+          const data=ctx.getImageData(x*2,0,x===250?640:420,410).data;
+          return data.reduce((sum,v)=>sum+v,0);
+        });
+      };
+      return [sample(4.8),sample(3),sample(4.8)];
+    });
+  }
+  const left=await sky(.2),right=await sky(.8);
+  assert.deepEqual(left[0],left[2]);
+  assert.deepEqual(right[0],right[2]);
+  assert.deepEqual(left[1],right[1]);
+  assert.ok(left[0][0]>right[0][0]&&left[0][1]<right[0][1]);
+});
+
+test('Ein Tipp auf den See bricht die Spiegelung und klingt nur bei aktiviertem Ton',async t=>{
+  const page=await card(t,900,600,'no-preference',html,true);
+  const samples=await page.evaluate(async()=>{
+    const canvas=document.getElementById('scene');
+    const tap=()=>canvas.dispatchEvent(new MouseEvent('click',{clientX:655,clientY:550,bubbles:true}));
+    const start=AudioBufferSourceNode.prototype.start;
+    const sounds=[];
+    AudioBufferSourceNode.prototype.start=function(...args){
+      if(!this.loop)sounds.push(this.buffer);
+      return start.apply(this,args);
+    };
+    window.stepFrames(28);
+    tap();
+    window.stepFrames(5);
+    const ctx=canvas.getContext('2d'),scale=canvas.width/900;
+    const pixels=ctx.getImageData(565*scale,524*scale,180*scale,52*scale).data;
+    const coverage=pixels.filter((v,i)=>i%4===3&&v>170).length*4/pixels.length;
+    const sound=document.getElementById('sound');
+    await sound.onclick();
+    tap();
+    await sound.onclick();
+    tap();
+    return {coverage,clips:sounds.map(clip=>{
+      const data=clip.getChannelData(0),rate=clip.sampleRate;
+      const rms=(a,b)=>Math.sqrt(data.slice(a*rate,b*rate).reduce((sum,x)=>sum+x*x,0)/((b-a)*rate));
+      return {duration:clip.duration,peak:data.reduce((p,x)=>Math.max(p,Math.abs(x)),0),
+        first:rms(0,.05),gap:rms(.08,.105),second:rms(.11,.18),tail:rms(.42,.5)};
+    })};
+  });
+  assert.ok(samples.coverage>.015,'Das bewegte Wasser reflektiert auch den Hintergrund');
+  assert.equal(samples.clips.length,1);
+  const clip=samples.clips[0];
+  assert.ok(clip.duration<.7&&clip.peak<1);
+  assert.ok(clip.first>clip.gap*2&&clip.second>clip.gap*2);
+  assert.ok(clip.tail<.001);
 });
 
 test('Nach Inaktivität blenden sich die Bedienelemente aus und wachen wieder auf',async t=>{
