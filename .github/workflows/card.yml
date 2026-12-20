@@ -9,17 +9,17 @@ permissions:
 
 jobs:
   chromium:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 10
     defaults:
       run:
         working-directory: tests
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           fetch-depth: 2
           persist-credentials: false
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v6
         with:
           node-version: 22
       - run: npm ci --ignore-scripts
@@ -30,7 +30,7 @@ jobs:
           git show HEAD^1:index.html > "$RUNNER_TEMP/previous.html"
           echo "BASE_HTML=$RUNNER_TEMP/previous.html" >> "$GITHUB_ENV"
       - run: npm test
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         if: always()
         with:
           name: kartenvergleich
