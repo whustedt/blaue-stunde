@@ -74,13 +74,12 @@ for(const [width,height] of [[1280,720],[390,844]]){
     await shot(page,'nachher-'+width);
     if(width<600)await star.tap();
     else await star.press('Enter');
-    await page.locator('#thanks.visible').waitFor();
-    assert.match(await page.textContent('#thanks'),/Danke/);
+    assert.ok(await star.evaluate(el=>el.classList.contains('lit')));
     if(width<600)await shot(page,'stern-mobil');
     await page.click('#switch');
     assert.equal(await page.textContent('#second'),'neues Jahr');
     assert.ok(await star.isHidden());
-    assert.equal(await page.locator('#thanks.visible').count(),0);
+    assert.ok(await star.evaluate(el=>!el.classList.contains('lit')));
     await page.click('#save');
     const [download]=await Promise.all([page.waitForEvent('download'),page.click('#still')]);
     assert.equal(download.suggestedFilename(),'Neujahr-2027.png');
@@ -127,4 +126,53 @@ test('Langsame Frames senken das Pixelbudget, ruhende Karte stoppt',async t=>{
   await page.emulateMedia({reducedMotion:'reduce'});
   await page.waitForFunction(()=>!document.querySelector('#treeStar').hidden,null,{polling:50});
   assert.equal(await page.evaluate(()=>window.stepFrames(2)),0);
+});
+
+test('Nach Filmstopp in Pause läuft der Motivwechsel wieder',async t=>{
+  const page=await card(t,800,500,'no-preference',html,true);
+  await page.evaluate(()=>window.stepFrames(28));
+  for(const stop of ['Escape','button']){
+    const result=await page.evaluate(stop=>{
+      const click=id=>document.getElementById(id).click();
+      click('play');
+      click('pause');
+      const paused=window.stepFrames(2);
+      if(stop==='Escape')document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape'}));
+      else click('stop');
+      click('switch');
+      const running=window.stepFrames(30);
+      return [paused,running,document.getElementById('second').textContent];
+    },stop);
+    assert.deepEqual(result,[0,1,'neues Jahr']);
+  }
+});
+
+test('Klickblitze spiegeln sich auch am linken Rand und hoch am Himmel',async t=>{
+  const page=await card(t,900,600,'no-preference',html,true);
+  // Compare identical frames with and without clicks. Neither burst reaches the lake directly.
+  async function sample(click){
+    return page.evaluate(click=>{
+      const canvas=document.getElementById('scene');
+      window.stepFrames(28);
+      if(click){
+        for(const [clientX,clientY] of [[85,145],[525,72]]){
+          canvas.dispatchEvent(new MouseEvent('click',{clientX,clientY,bubbles:true}));
+        }
+      }
+      window.stepFrames(2);
+      const ctx=canvas.getContext('2d');
+      return [85,525].map(x=>{
+        const data=ctx.getImageData((x-70)*canvas.width/900,Math.ceil(canvas.height*.831),
+          Math.floor(140*canvas.width/900),Math.floor(canvas.height*.165)).data;
+        return data.reduce((sum,v)=>sum+v,0);
+      });
+    },click);
+  }
+  const base=await sample(false);
+  await page.evaluate(()=>sessionStorage.clear());
+  await page.reload();
+  await page.waitForFunction(()=>document.querySelector('#scene').width!==300,null,{polling:50});
+  const lit=await sample(true);
+  await shot(page,'spiegelung');
+  for(const i of [0,1])assert.ok(lit[i]>base[i]+50000,'Helligkeitszuwachs '+(lit[i]-base[i]));
 });

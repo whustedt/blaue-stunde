@@ -7,7 +7,7 @@ Die Anwendung ist eine **Self-contained Single-File Web Application** mit eigene
 ## Funktionsumfang
 
 - Beim ersten Aufruf pro Tab bauen sich die Kacheln in zwei Sekunden von unten nach oben auf. Danach erscheint der Gruß. Bei reduzierter Bewegung ist die Karte sofort vollständig sichtbar. Ohne verfügbaren Sitzungsspeicher kann der Aufbau beim Neuladen erneut erscheinen.
-- Der Stern an der Baumspitze verrät eine zusätzliche Dankesbotschaft. Bei aktivierter Bewegung regnet es dazu Sterne.
+- Der Stern an der Baumspitze löst einen Sternenregen aus. Bei reduzierter Bewegung leuchtet er kurz auf.
 - Goldene Funken begleiten den Motivwechsel. Drei zeitlich versetzte Feuerwerkskörper spiegeln sich beim Jahreswechsel im Bergsee.
 - Animierter Weihnachtsbaum mit räumlich projizierten Kacheln, goldener Lichterspirale, Stern und Schneefall
 - Fließender, umkehrbarer Motivwechsel zwischen Weihnachten und Neujahr durch Particle Morphing
@@ -49,7 +49,7 @@ Das Single-File-Konzept ist beabsichtigt: Die Karte lässt sich ohne zusätzlich
 
 ## Browserprüfungen
 
-GitHub Actions prüft Pull Requests und Änderungen auf `main` in Chromium. Die Tests simulieren Desktop und Smartphone, prüfen Stern, Motivwechsel, PNG-Download, Filmsteuerung, Linkvorschau und langsame Bildfolgen. Das Artefakt `kartenvergleich` enthält Screenshots und bei Pull Requests auch die Ausgangsfassung. Zum lokalen Test mit Node.js 22 im Repository:
+GitHub Actions prüft Pull Requests und Änderungen auf `main` in Chromium. Die Tests simulieren Desktop und Smartphone, prüfen Stern, Motivwechsel, PNG-Download, Filmsteuerung einschließlich Abbruch in der Pause, Spiegelung von Klickblitzen, Linkvorschau und langsame Bildfolgen. Das Artefakt `kartenvergleich` enthält Screenshots und bei Pull Requests auch die Ausgangsfassung. Zum lokalen Test mit Node.js 22 im Repository:
 
 ```sh
 cd tests
@@ -147,7 +147,7 @@ const mix = (a, b, t) => a + (b - a) * t;
 const sm = t => clamp(t)**2 * (3 - 2*clamp(t));
 ```
 
-`mix()` übernimmt die lineare Interpolation, während `sm()` (Smoothstep) den zeitlichen Verlauf glättet. `ramp()` wendet diese Glättung auf beliebige Zeitintervalle an. Der interaktive Motivwechsel dauert regulär 2,24 Sekunden; bei aktivierter Bewegungsreduktion erfolgt er unmittelbar.
+`mix()` übernimmt die lineare Interpolation, während `sm()` (Smoothstep) den zeitlichen Verlauf glättet. `ramp()` wendet diese Glättung auf beliebige Zeitintervalle an. Der interaktive Motivwechsel dauert regulär 2,65 Sekunden. Bei aktivierter Bewegungsreduktion erfolgt er unmittelbar.
 
 ### Partikelsysteme und prozedurale Effekte
 
@@ -166,7 +166,7 @@ Die 4.021 Einträge sind vorberechnete Partikelgruppen, nicht die Zahl gleichzei
 - `flurry()`: zeitabhängige Schneepositionen mit unterschiedlichen Geschwindigkeiten, Größen und Helligkeiten.
 - `wave()`: mehrschichtige Lichtwelle aus mathematischen Kurven, Partikeln und verzerrten Kacheln.
 - `firework()`: radiale Partikelbewegung mit abnehmender Expansionsgeschwindigkeit, Schwerkraftterm, Lichtspuren und Ausblendung.
-- `fest()`: zeitversetzte Feuerwerkseffekte für das Neujahrsmotiv.
+- `fest()`: zeitversetzte Feuerwerkseffekte für das Neujahrsmotiv. Jeder Feuerwerkskörper hat seinen eigenen Rhythmus und klingt vollständig aus, bevor er wieder erscheint.
 - Klicks auf die Szene erzeugen bis zu sechs zusätzliche, kurzlebige Feuerwerksereignisse; Mausbewegungen beeinflussen die Kacheln lokal.
 
 ### Licht und Compositing
@@ -183,7 +183,7 @@ Für häufig genutzte Effekte werden jeweils acht Farbvarianten vorberechnet:
 
 ### Dynamische Wasserspiegelung
 
-`reflect()` kopiert einen Ausschnitt der aktuellen dynamischen Canvas-Szene in den 620 × 140 Pixel großen Puffer `mirror`. Die Bildinformation wird anschließend in horizontalen, vertikal gespiegelten bzw. neu abgetasteten Streifen unterhalb der Wasserlinie gerendert. Zeitabhängige horizontale Verschiebungen und eine abnehmende Deckkraft simulieren Wasserbewegungen (Scanline Distortion). Die Reflexion reagiert auf die aktuelle Animation statt auf ein statisches Spiegelbild.
+`reflect()` kopiert den Bereich oberhalb der Wasserlinie einschließlich der per Klick ausgelösten Blitze in den 620 × 140 Pixel großen Puffer `mirror`. Die Bildinformation wird anschließend in horizontalen, vertikal gespiegelten bzw. neu abgetasteten Streifen unterhalb der Wasserlinie gerendert. Zeitabhängige horizontale Verschiebungen und eine abnehmende Deckkraft simulieren Wasserbewegungen (Scanline Distortion). Direkt unter einem Klickblitz verstärken kurze Lichtstreifen in der Farbe des Blitzes den Reflex auf den Wellen.
 
 ## Film und Zustandsverwaltung
 
@@ -234,8 +234,8 @@ Wesentliche Optimierungen:
 - Statische und dynamische Canvas-Ebenen werden getrennt gezeichnet.
 - Vorberechnete Sprites und Partikeldaten reduzieren die pro Frame erforderliche Arbeit.
 - Sehr schwach sichtbare Elemente werden teilweise übersprungen (Alpha-Culling).
-- `requestAnimationFrame()` steuert den Renderzyklus; ein Mindestintervall von 29 ms begrenzt die reguläre Renderfrequenz auf rechnerisch rund 34,5 FPS, typischerweise etwa 30 FPS bei einem 60-Hz-Display.
-- Bei anhaltend langsamen Bildfolgen (zwölf Bilder über 50 ms, schnellere Bilder zählen jeweils einen Schritt zurück) steigt das Mindestintervall bis zum Neuladen auf 45 ms. Das Zielbudget sinkt auf 1,5 Millionen Pixel. Spirale, Glitzer, Staub und Spiegelung werden gröber abgetastet. Der PNG-Export behält die volle Detailstufe.
+- `requestAnimationFrame()` steuert den Renderzyklus; im ruhigen Betrieb gilt ein Mindestintervall von 29 ms. Während des Motivwechsels, der ersten Feuerwerke, der Klickblitze und des Sternenregens sinkt es auf 15 ms.
+- Bei anhaltend langsamen Bildfolgen (zwölf Bilder über 50 ms, schnellere Bilder zählen jeweils einen Schritt zurück) steigen die beiden Mindestintervalle bis zum Neuladen auf 45 bzw. 29 ms. Das Zielbudget sinkt auf 1,5 Millionen Pixel. Spirale, Glitzer, Staub und Spiegelung werden gröber abgetastet. Der PNG-Export behält die volle Detailstufe.
 - Bei pausiertem Film, verborgenem Tab und im statischen Kartenmodus ruht die Animationsschleife.
 - Die Canvas-Skalierung berücksichtigt `devicePixelRatio`, eine Obergrenze von 2,1 und ein Pixelbudget von ungefähr 3,3 Millionen Pixeln pro Haupt-Canvas. Die Mindestskalierung von 0,76 kann bei sehr großen Ansichten zu einer Überschreitung dieses Zielbudgets führen.
 - Ein kleiner Reflexionspuffer reduziert den Rechenaufwand für die Spiegelung.
@@ -277,7 +277,7 @@ Der Export verwendet je Motiv einen festen Animationszeitpunkt und deaktiviert i
 | Leertaste | Im Film pausieren oder fortsetzen, sofern der Fokus dies zulässt |
 | Escape | Download-Menü schließen oder Film beenden |
 | Ton an / aus | Musik und Klangakzente aktivieren/deaktivieren |
-| Stern anklicken, antippen oder per Enter/Leertaste aktivieren | Dankesbotschaft für 5,2 Sekunden anzeigen |
+| Stern anklicken, antippen oder per Enter/Leertaste aktivieren | Sternenregen oder einen ruhigen Lichtschein auslösen |
 | Klick / Antippen der Szene | Zusätzliches Feuerwerk im normalen Kartenmodus |
 
 Weitere Maßnahmen: semantische HTML-Elemente, ARIA-Labels, Live-Regionen, sichtbarer Tastaturfokus und eine statische Ersatzgrafik bei deaktiviertem JavaScript. `prefers-reduced-motion` unterbindet CSS-Animationen und reduziert die fortlaufenden Bewegungen im Kartenmodus; ein bewusst gestarteter Film bleibt animiert.
