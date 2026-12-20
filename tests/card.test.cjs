@@ -17,9 +17,10 @@ after(async()=>{
   assert.deepEqual(errors,[]);
 });
 
-async function card(t,width,height,reducedMotion='reduce',content=html,slow=false){
-  const page=await browser.newPage({viewport:{width,height},deviceScaleFactor:slow?2:1,reducedMotion,hasTouch:width<600});
+async function card(t,width,height,reducedMotion='reduce',content=html,slow=false,date='2026-12-24T12:00:00Z'){
+  const page=await browser.newPage({viewport:{width,height},deviceScaleFactor:slow?2:1,reducedMotion,hasTouch:width<600,timezoneId:'Europe/Berlin'});
   t.after(()=>page.close());
+  await page.clock.setFixedTime(new Date(date));
   page.setDefaultTimeout(10000);
   page.on('pageerror',err=>errors.push(err.message));
   await page.route('**/*',route=>route.request().url()===url
@@ -175,4 +176,71 @@ test('Klickblitze spiegeln sich auch am linken Rand und hoch am Himmel',async t=
   const lit=await sample(true);
   await shot(page,'spiegelung');
   for(const i of [0,1])assert.ok(lit[i]>base[i]+50000,'Helligkeitszuwachs '+(lit[i]-base[i]));
+});
+
+test('Lokale Mitternacht bestimmt das Startmotiv, Weihnachten bleibt erreichbar',async t=>{
+  for(const [date,expected] of [['2026-12-31T22:59:59Z','Weihnachten'],['2026-12-31T23:00:00Z','neues Jahr']]){
+    const page=await card(t,390,844,'reduce',html,false,date);
+    assert.equal(await page.textContent('#second'),expected);
+    if(expected==='neues Jahr'){
+      const scene=page.locator('#scene');
+      const original=await scene.screenshot();
+      await page.tap('#logoButton');
+      assert.notDeepEqual(await scene.screenshot(),original);
+      await shot(page,'herz-mobil');
+      await page.tap('#switch');
+      assert.ok(await page.isVisible('#treeStar'));
+    }
+  }
+});
+
+test('Logo, Herz, Wellen und Sternschnuppe im Zeitverlauf',async t=>{
+  const page=await card(t,900,600,'no-preference',html,true);
+  const step=n=>page.evaluate(n=>window.stepFrames(n),n);
+  await step(9);
+  await shot(page,'logo');
+  await step(19);
+  await page.evaluate(()=>document.querySelector('#logoButton').click());
+  await step(15);
+  assert.ok(await page.isHidden('#treeStar'));
+  await shot(page,'herz');
+  await step(26);
+  assert.ok(await page.isVisible('#treeStar'));
+  await shot(page,'sternschnuppe');
+  await page.evaluate(()=>{
+    const canvas=document.getElementById('scene');
+    canvas.dispatchEvent(new MouseEvent('click',{clientX:655,clientY:550,bubbles:true}));
+    canvas.dispatchEvent(new PointerEvent('pointermove',{clientX:400,clientY:404,bubbles:true}));
+  });
+  await step(2);
+  await shot(page,'impuls');
+  await step(6);
+  await shot(page,'see');
+});
+
+test('Nach Inaktivität blenden sich die Bedienelemente aus und wachen wieder auf',async t=>{
+  const page=await card(t,390,844);
+  await page.waitForSelector('#card.ambient');
+  await page.touchscreen.tap(155,205);
+  assert.equal(await page.locator('#card.ambient').count(),0);
+  await page.tap('#switch');
+  assert.equal(await page.textContent('#second'),'neues Jahr');
+});
+
+test('Film mit Ton, Kamerafahrt, Pause und Rückkehr zur Karte',async t=>{
+  const page=await card(t,900,600,'no-preference');
+  await page.click('#sound');
+  assert.equal(await page.getAttribute('#sound','aria-pressed'),'true');
+  await page.click('#play');
+  await page.click('#pause');
+  await page.locator('#seek').fill('13.55');
+  assert.equal(await page.textContent('#second'),'neues Jahr');
+  const transform=()=>page.locator('#scene').evaluate(el=>el.style.transform);
+  assert.match(await transform(),/scale/);
+  await page.click('#pause');
+  await page.waitForFunction(()=>Number(document.querySelector('#seek').value)>14);
+  await page.click('#stop');
+  assert.equal(await transform(),'');
+  await page.click('#sound');
+  assert.equal(await page.getAttribute('#sound','aria-pressed'),'false');
 });
