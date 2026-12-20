@@ -2,10 +2,13 @@
 
 Eine interaktive digitale Grußkarte für unser Team: Ein winterlicher Bergsee bildet die Kulisse für einen leuchtenden Weihnachtsbaum aus blauen Kacheln der Projektwelle. Die Kacheln verwandeln sich zum Jahreswechsel in die Zahl **2027**. Ein integrierter Kurzfilm verbindet beide Motive, begleitet von optionaler, im Browser synthetisierter Musik.
 
-Die Anwendung ist eine **Self-contained Single-File Web Application** mit eigener Canvas-2D-Rendering-Engine, prozeduralen Animationen und Web-Audio-Synthese. Sämtliche Ressourcen sind in `index.html` eingebettet. Es gibt keine externen Bibliotheken, keinen Build-Prozess und kein Backend.
+Die Anwendung ist eine **Self-contained Single-File Web Application** mit eigener Canvas-2D-Rendering-Engine, prozeduralen Animationen und Web-Audio-Synthese. Sämtliche für die Karte benötigten Ressourcen sind in `index.html` eingebettet. Es gibt keine externen Bibliotheken, keinen Build-Prozess und kein Backend.
 
 ## Funktionsumfang
 
+- Beim ersten Aufruf pro Tab bauen sich die Kacheln in zwei Sekunden von unten nach oben auf. Danach erscheint der Gruß. Bei reduzierter Bewegung ist die Karte sofort vollständig sichtbar. Ohne verfügbaren Sitzungsspeicher kann der Aufbau beim Neuladen erneut erscheinen.
+- Der Stern an der Baumspitze verrät eine zusätzliche Dankesbotschaft. Bei aktivierter Bewegung regnet es dazu Sterne.
+- Goldene Funken begleiten den Motivwechsel. Drei zeitlich versetzte Feuerwerkskörper spiegeln sich beim Jahreswechsel im Bergsee.
 - Animierter Weihnachtsbaum mit räumlich projizierten Kacheln, goldener Lichterspirale, Stern und Schneefall
 - Fließender, umkehrbarer Motivwechsel zwischen Weihnachten und Neujahr durch Particle Morphing
 - Dynamische blaue Projektwelle, Wasserspiegelungen und prozedurales Feuerwerk
@@ -23,6 +26,8 @@ Die Anwendung ist eine **Self-contained Single-File Web Application** mit eigene
 
 Die Anwendung kann unverändert als statische Website auf GitHub Pages veröffentlicht werden. Der Einstiegspunkt ist `index.html` im Repository-Stammverzeichnis. Eine zusätzliche Build-Konfiguration oder ein Paketmanager ist nicht erforderlich.
 
+Die Open-Graph-Angaben verweisen auf [GitHub Pages](https://whustedt.github.io/blaue-stunde/) und `vorschau.jpg` (1200 × 630 Pixel). Das Bild zeigt die Karte ohne Bedienelemente. Beim Umzug auf eine eigene Domain müssen `og:url` und `og:image` angepasst werden. Die Vorschau wird von den jeweiligen Diensten abgerufen und kann zwischengespeichert werden.
+
 ### Lokale Ausführung
 
 Die Datei `index.html` herunterladen oder das Repository klonen und die Datei in einem aktuellen Browser öffnen. Eine Internetverbindung ist nach dem Herunterladen nicht notwendig. Alternativ lässt sich die Seite mit einem lokalen statischen Webserver ausliefern, z. B. über `python -m http.server 8000` und `http://localhost:8000/`.
@@ -34,10 +39,24 @@ Die Audiosynthese startet erst nach Betätigung des Ton-Buttons. Verfügbarkeit 
 ```text
 .
 ├── index.html    # Vollständige Anwendung inklusive Medien und Schriftarten
+├── vorschau.jpg  # Linkvorschau
+├── tests/        # Chromium-Tests mit Playwright
+├── .github/workflows/card.yml
 └── README.md     # Projektbeschreibung und technische Dokumentation
 ```
 
 Das Single-File-Konzept ist beabsichtigt: Die Karte lässt sich ohne zusätzliche Dateien archivieren, weitergeben und lokal ausführen. Die README ist für die Ausführung nicht erforderlich.
+
+## Browserprüfungen
+
+GitHub Actions prüft Pull Requests und Änderungen auf `main` in Chromium. Die Tests simulieren Desktop und Smartphone, prüfen Stern, Motivwechsel, PNG-Download, Filmsteuerung, Linkvorschau und langsame Bildfolgen. Das Artefakt `kartenvergleich` enthält Screenshots und bei Pull Requests auch die Ausgangsfassung. Zum lokalen Test mit Node.js 22 im Repository:
+
+```sh
+cd tests
+npm ci --ignore-scripts
+npx playwright install chromium
+npm test
+```
 
 ## Technologie-Stack
 
@@ -79,23 +98,21 @@ flowchart TD
 
 Die JavaScript-Logik ist in einer Immediately Invoked Function Expression (IIFE) mit `'use strict'` gekapselt. Es gibt keine separaten JavaScript-Module; die Komponenten sind als Funktionen und Datenstrukturen innerhalb dieses Scripts organisiert.
 
-| Bereich | Zeilen im dokumentierten Stand | Inhalt |
-| --- | ---: | --- |
-| Dokumentkopf | 1–11 | Metadaten, CSP, Favicon |
-| Stylesheet | 12–121 | Fonts, Layout, UI, Media Queries |
-| HTML-Oberfläche und Medien | 123–167 | Eingebettete Bilder, Canvas, Navigation, Text, Filmsteuerung |
-| Lizenzhinweise | 168–264 | SIL Open Font License |
-| Grafikgrundlagen | 265–318 | Mathematik, Zufall, Sprite-Caches |
-| Logo, Stern, Layout | 319–379 | Bildaufbereitung, Projektion, Hintergrund |
-| Geometrie und Partikeldaten | 380–426 | Ziffernraster, Kacheln, Partikel, Ausgangskoordinaten |
-| Animationseffekte | 427–671 | Spirale, Schnee, Welle, Morphing, Feuerwerk, Reflexion |
-| Rendering | 672–717 | Zentrale Zeichenfunktion `draw()` |
-| Zustände und Interaktion | 718–849 | Animation, Texte, Film, Eingabeereignisse |
-| Menü, Vollbild und Export | 850–895 | Download und Browserintegration |
-| Audio | 896–934 | Notensequenz und Synthese |
-| Initialisierung | 935–948 | Bilddekodierung, Observer und Animationsstart |
-
-Die Zeilenangaben beziehen sich auf die dokumentierte Fassung mit 948 Zeilen und können sich bei späteren Änderungen verschieben.
+| Bereich | Inhalt |
+| --- | --- |
+| Dokumentkopf | Metadaten, CSP, Favicon |
+| Stylesheet | Fonts, Layout, UI, Media Queries |
+| HTML-Oberfläche und Medien | Eingebettete Bilder, Canvas, Navigation, Text, Filmsteuerung |
+| Lizenzhinweise | SIL Open Font License |
+| Grafikgrundlagen | Mathematik, Zufall, Sprite-Caches |
+| Logo, Stern, Layout | Bildaufbereitung, Projektion, Hintergrund |
+| Geometrie und Partikeldaten | Ziffernraster, Kacheln, Partikel, Ausgangskoordinaten |
+| Animationseffekte | Spirale, Schnee, Welle, Morphing, Feuerwerk, Reflexion |
+| Rendering | Zentrale Zeichenfunktion `draw()` |
+| Zustände und Interaktion | Animation, Texte, Film, Eingabeereignisse |
+| Menü, Vollbild und Export | Download und Browserintegration |
+| Audio | Notensequenz und Synthese |
+| Initialisierung | Bilddekodierung, Observer und Animationsstart |
 
 ## Grafik-Engine
 
@@ -218,6 +235,8 @@ Wesentliche Optimierungen:
 - Vorberechnete Sprites und Partikeldaten reduzieren die pro Frame erforderliche Arbeit.
 - Sehr schwach sichtbare Elemente werden teilweise übersprungen (Alpha-Culling).
 - `requestAnimationFrame()` steuert den Renderzyklus; ein Mindestintervall von 29 ms begrenzt die reguläre Renderfrequenz auf rechnerisch rund 34,5 FPS, typischerweise etwa 30 FPS bei einem 60-Hz-Display.
+- Bei anhaltend langsamen Bildfolgen (zwölf Bilder über 50 ms, schnellere Bilder zählen jeweils einen Schritt zurück) steigt das Mindestintervall bis zum Neuladen auf 45 ms. Das Zielbudget sinkt auf 1,5 Millionen Pixel. Spirale, Glitzer, Staub und Spiegelung werden gröber abgetastet. Der PNG-Export behält die volle Detailstufe.
+- Bei pausiertem Film, verborgenem Tab und im statischen Kartenmodus ruht die Animationsschleife.
 - Die Canvas-Skalierung berücksichtigt `devicePixelRatio`, eine Obergrenze von 2,1 und ein Pixelbudget von ungefähr 3,3 Millionen Pixeln pro Haupt-Canvas. Die Mindestskalierung von 0,76 kann bei sehr großen Ansichten zu einer Überschreitung dieses Zielbudgets führen.
 - Ein kleiner Reflexionspuffer reduziert den Rechenaufwand für die Spiegelung.
 - Bei ausgeblendetem Browser-Tab wird ein laufender Film pausiert und aktiviertes Audio suspendiert.
@@ -226,7 +245,7 @@ Die genannten Werte sind Implementierungsparameter, keine gemessenen Performance
 
 ## Eingebettete Ressourcen
 
-Die dokumentierte `index.html` umfasst rund 2,95 MB (dezimal). Der überwiegende Teil besteht aus Base64-kodierten Medien und Schriftarten. Die Base64-Darstellung erhöht den Platzbedarf binärer Ressourcen um ungefähr ein Drittel.
+Die dokumentierte `index.html` umfasst rund 2,96 MB (dezimal). Der überwiegende Teil besteht aus Base64-kodierten Medien und Schriftarten. Die Base64-Darstellung erhöht den Platzbedarf binärer Ressourcen um ungefähr ein Drittel.
 
 | Ressource | Format | Auflösung | Binärgröße vor Base64 |
 | --- | --- | --- | ---: |
@@ -236,7 +255,7 @@ Die dokumentierte `index.html` umfasst rund 2,95 MB (dezimal). Der überwiegende
 | Noscript-Ersatzbild | WebP | 1920 × 1080 | 289 KB |
 | Vier eingebettete Fonts | WOFF | – | 128 KB |
 
-Das Hintergrundbild allein beansprucht kodiert rund 2,26 MB bzw. 76,6 % der HTML-Datei. HTML, CSS, JavaScript und sonstige Inhalte belegen ohne die Base64-Daten rund 53 KB.
+Das Hintergrundbild allein beansprucht kodiert rund 2,26 MB bzw. 76 % der HTML-Datei. HTML, CSS, JavaScript und sonstige Inhalte belegen ohne die Base64-Daten rund 59 KB.
 
 Typografie: **Cormorant Garamond** (Regular, Italic) für die Überschriften und **DM Sans** (Regular, Bold) für Fließtext und Bedienelemente. Das Logo wird in `logo()` aus der eingebetteten Vorlage ausgeschnitten, per Pixelverarbeitung farblich angepasst und freigestellt.
 
@@ -258,6 +277,7 @@ Der Export verwendet je Motiv einen festen Animationszeitpunkt und deaktiviert i
 | Leertaste | Im Film pausieren oder fortsetzen, sofern der Fokus dies zulässt |
 | Escape | Download-Menü schließen oder Film beenden |
 | Ton an / aus | Musik und Klangakzente aktivieren/deaktivieren |
+| Stern anklicken, antippen oder per Enter/Leertaste aktivieren | Dankesbotschaft für 5,2 Sekunden anzeigen |
 | Klick / Antippen der Szene | Zusätzliches Feuerwerk im normalen Kartenmodus |
 
 Weitere Maßnahmen: semantische HTML-Elemente, ARIA-Labels, Live-Regionen, sichtbarer Tastaturfokus und eine statische Ersatzgrafik bei deaktiviertem JavaScript. `prefers-reduced-motion` unterbindet CSS-Animationen und reduziert die fortlaufenden Bewegungen im Kartenmodus; ein bewusst gestarteter Film bleibt animiert.
@@ -271,7 +291,7 @@ default-src 'none'; img-src data: blob:; style-src 'unsafe-inline';
 font-src data:; script-src 'unsafe-inline'; base-uri 'none'
 ```
 
-Inline-CSS und Inline-JavaScript bleiben aufgrund der Single-File-Architektur erlaubt. Die Anwendung selbst enthält keine Tracking-Skripte, Cookies, Datenbankverbindungen oder Netzwerk-API-Aufrufe. Bei einem Aufruf über GitHub Pages gelten zusätzlich die üblichen Datenschutz- und Protokollierungsbedingungen des Hosting-Anbieters. Die lokale Ausführung benötigt keinen Netzwerkzugriff.
+Inline-CSS und Inline-JavaScript bleiben aufgrund der Single-File-Architektur erlaubt. Für den einmaligen Aufbau speichert die Karte im Tab nur die Markierung `blaue-stunde-2026` in `sessionStorage`. Die Anwendung selbst enthält keine Tracking-Skripte, Cookies, Datenbankverbindungen oder Netzwerk-API-Aufrufe. Bei einem Aufruf über GitHub Pages gelten zusätzlich die üblichen Datenschutz- und Protokollierungsbedingungen des Hosting-Anbieters. Die lokale Ausführung benötigt keinen Netzwerkzugriff.
 
 ## Wartung und Erweiterungsmöglichkeiten
 
@@ -295,4 +315,4 @@ Für den Anwendungscode, die Bildressourcen und das Projektlogo wird durch diese
 
 ---
 
-Technischer Dokumentationsstand: Weihnachten 2026 / Neujahr 2027. Grundlage ist die statische Analyse der vorliegenden HTML-Fassung (948 Zeilen, 2.950.613 Bytes). Browserübergreifende Laufzeittests, Performance-Messungen und eine formale Accessibility-Prüfung sind nicht Bestandteil dieser Dokumentation.
+Technischer Stand für Weihnachten 2026 und Neujahr 2027. Die Chromium-Tests decken weder andere Browser-Engines noch eine formale Prüfung der Barrierefreiheit ab.

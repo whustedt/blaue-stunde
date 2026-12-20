@@ -1,0 +1,38 @@
+name: Grußkarte
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  chromium:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: tests
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci --ignore-scripts
+      - run: npx playwright install --with-deps chromium
+      - name: Bisherige Karte für den Bildvergleich laden
+        if: github.event_name == 'pull_request'
+        run: |
+          git show HEAD^1:index.html > "$RUNNER_TEMP/previous.html"
+          echo "BASE_HTML=$RUNNER_TEMP/previous.html" >> "$GITHUB_ENV"
+      - run: npm test
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: kartenvergleich
+          path: tests/screenshots/
+          retention-days: 14

@@ -1,0 +1,1 @@
+{"private":true,"scripts":{"test":"node --test card.test.cjs"},"devDependencies":{"playwright":"1.56.1"}}
