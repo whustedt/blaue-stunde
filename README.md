@@ -6,7 +6,12 @@ Die Anwendung ist eine **Self-contained Single-File Web Application** mit eigene
 
 ## Funktionsumfang
 
-- Beim ersten Aufruf pro Tab bauen sich die Kacheln in zwei Sekunden von unten nach oben auf. Danach erscheint der Gruß. Bei reduzierter Bewegung ist die Karte sofort vollständig sichtbar. Ohne verfügbaren Sitzungsspeicher kann der Aufbau beim Neuladen erneut erscheinen.
+- Bis zum Jahreswechsel startet die Karte mit Weihnachten. Beim Öffnen ab dem 1. Januar 2027 erscheint zuerst die Jahreszahl. Maßgeblich ist die lokale Uhr des Geräts. Beide Motive bleiben auswählbar.
+- Beim ersten Start mit Weihnachten schimmert das Logo kurz auf. Die Kacheln leuchten am Baum innerhalb von zwei Sekunden von unten nach oben auf. Die goldene Spirale folgt ihnen bis zur Baumspitze. Danach erscheint der Gruß. Bei reduzierter Bewegung ist die Karte sofort vollständig sichtbar. Ohne verfügbaren Sitzungsspeicher kann der Aufbau beim Neuladen erneut erscheinen.
+- Beim Antippen des Logos zeichnen kleine blaue Kacheln eine feine Herzkontur. Ein goldener Lichtpunkt läuft auf beiden Seiten zur Spitze. Anschließend kehren die Kacheln zum vorherigen Motiv zurück.
+- Sternschnuppen ziehen auf wechselnden Bahnen über den See. Die Fenster der Hütte flackern, aus dem Schornstein steigt Rauch. Große, unscharfe Schneeflocken im Vordergrund fallen schneller als die kleinen Flocken in der Ferne.
+- Ein Tipp auf den See bewegt kurz die Spiegelung. Bei eingeschaltetem Ton erklingt dazu ein leises Ping.
+- Nach acht Sekunden ohne Eingabe verschwinden die Bedienelemente. Eine Mausbewegung, ein Antippen oder eine Taste holt sie zurück. Das offene Downloadmenü und der sichtbare Tastaturfokus verhindern das Ausblenden.
 - Der Stern an der Baumspitze löst einen Sternenregen aus. Bei reduzierter Bewegung leuchtet er kurz auf.
 - Goldene Funken begleiten den Motivwechsel. Drei zeitlich versetzte Feuerwerkskörper spiegeln sich beim Jahreswechsel im Bergsee.
 - Animierter Weihnachtsbaum mit räumlich projizierten Kacheln, goldener Lichterspirale, Stern und Schneefall
@@ -49,7 +54,11 @@ Das Single-File-Konzept ist beabsichtigt: Die Karte lässt sich ohne zusätzlich
 
 ## Browserprüfungen
 
-GitHub Actions prüft Pull Requests und Änderungen auf `main` in Chromium. Die Tests simulieren Desktop und Smartphone, prüfen Stern, Motivwechsel, PNG-Download, Filmsteuerung einschließlich Abbruch in der Pause, Spiegelung von Klickblitzen, Linkvorschau und langsame Bildfolgen. Das Artefakt `kartenvergleich` enthält Screenshots und bei Pull Requests auch die Ausgangsfassung. Zum lokalen Test mit Node.js 22 im Repository:
+GitHub Actions prüft Pull Requests und Änderungen auf `main` in Chromium. Die Tests simulieren Desktop und Smartphone und prüfen unter anderem den Jahreswechsel, den PNG-Download, das Spulen im Film, die Sternschnuppen, die Herzkontur und die Spiegelung. Am See prüfen sie die Reichweite und das Abklingen der Welle sowie Tonhöhe, Pegel und Stummschaltung des Pings.
+
+Das Artefakt `kartenvergleich` enthält die spielbare `index.html` sowie Screenshots unter `tests/screenshots/`. Bei Pull Requests kommen Vergleichsbilder der Ausgangsfassung dazu. Zum Ausprobieren das ZIP entpacken, die HTML-Datei im Browser öffnen, den Ton einschalten und auf den See tippen.
+
+Für einen lokalen Test mit Node.js 22 die folgenden Befehle im Repository ausführen.
 
 ```sh
 cd tests
@@ -151,7 +160,7 @@ const sm = t => clamp(t)**2 * (3 - 2*clamp(t));
 
 ### Partikelsysteme und prozedurale Effekte
 
-Die Ausgangsverteilungen entstehen über einen Xorshift-Pseudozufallsgenerator mit dem festen Startwert `3523`. Dadurch ist die initiale Szenengeometrie bei erneutem Laden reproduzierbar.
+Die Ausgangsverteilungen entstehen über einen Xorshift-Pseudozufallsgenerator mit dem festen Startwert `3523`. Dadurch ist die initiale Szenengeometrie bei erneutem Laden reproduzierbar. Für die Sternschnuppen wird bei jedem Seitenaufruf ein eigener Zufallswert gewählt. `shootingStar()` berechnet daraus und aus der Zeit die Richtung, Höhe, Länge und Dauer jeder Bahn. Beim Spulen im Kurzfilm bleibt ihre Position zum selben Zeitpunkt erhalten.
 
 | Datenstruktur | Anzahl | Zweck |
 | --- | ---: | --- |
@@ -167,7 +176,7 @@ Die 4.021 Einträge sind vorberechnete Partikelgruppen, nicht die Zahl gleichzei
 - `wave()`: mehrschichtige Lichtwelle aus mathematischen Kurven, Partikeln und verzerrten Kacheln.
 - `firework()`: radiale Partikelbewegung mit abnehmender Expansionsgeschwindigkeit, Schwerkraftterm, Lichtspuren und Ausblendung.
 - `fest()`: zeitversetzte Feuerwerkseffekte für das Neujahrsmotiv. Jeder Feuerwerkskörper hat seinen eigenen Rhythmus und klingt vollständig aus, bevor er wieder erscheint.
-- Klicks auf die Szene erzeugen bis zu sechs zusätzliche, kurzlebige Feuerwerksereignisse; Mausbewegungen beeinflussen die Kacheln lokal.
+- Klicks in den Himmel erzeugen bis zu sechs zusätzliche, kurzlebige Feuerwerksereignisse. Mausbewegungen beeinflussen die Kacheln lokal.
 
 ### Licht und Compositing
 
@@ -185,9 +194,11 @@ Für häufig genutzte Effekte werden jeweils acht Farbvarianten vorberechnet:
 
 `reflect()` kopiert den Bereich oberhalb der Wasserlinie einschließlich der per Klick ausgelösten Blitze in den 620 × 140 Pixel großen Puffer `mirror`. Die Bildinformation wird anschließend in horizontalen, vertikal gespiegelten bzw. neu abgetasteten Streifen unterhalb der Wasserlinie gerendert. Zeitabhängige horizontale Verschiebungen und eine abnehmende Deckkraft simulieren Wasserbewegungen (Scanline Distortion). Direkt unter einem Klickblitz verstärken kurze Lichtstreifen in der Farbe des Blitzes den Reflex auf den Wellen.
 
+Beim Antippen des Sees liest `ripple()` einen Ausschnitt von Hintergrund und Spiegelung in einen Puffer von 192 × 68 Pixeln. Ein flacher Wellenkamm verschiebt die Spiegelung leicht. Der Effekt klingt nach 1,2 Sekunden ab. Bei mehreren Tipps sind höchstens zwei Wellen gleichzeitig sichtbar.
+
 ## Film und Zustandsverwaltung
 
-Der Kurzfilm ist keine eingebettete Videodatei, sondern eine zeitgesteuerte Echtzeitanimation. Die zentrale Funktion `showFrame()` berechnet aus der aktuellen Filmposition die Parameter `opening` und `phase` sowie die Deckkraft der Texte und des Logos.
+Im Kurzfilm fährt die Kamera langsam auf das Motiv zu und wieder zurück. Vordergrund und Hintergrund bewegen sich unterschiedlich stark um einen gemeinsamen Punkt an der Wasserlinie. Die Bedienelemente und der Text bleiben stehen. Bei reduzierter Bewegung entfällt die Kamerafahrt. Die zentrale Funktion `showFrame()` berechnet aus der aktuellen Filmposition die Parameter `opening` und `phase` sowie die Deckkraft der Texte und des Logos.
 
 | Zeit | Phase |
 | --- | --- |
@@ -225,6 +236,10 @@ const hz = 440 * Math.pow(2, (note - 69) / 12);
 
 `score()` plant die Noten relativ zur Filmposition oder wiederholt das Motiv im Kartenmodus alle 20 Sekunden. `accent()` erzeugt zusätzliche kurze Tonfolgen beim Motivwechsel. `silence()` blendet die Audioausgabe aus und entfernt den alten Master-Gain-Knoten.
 
+Bei eingeschaltetem Ton gibt die Uhr des AudioContext den Takt vor. Der Schlussakkord des Motivwechsels erklingt nach 2,65 Sekunden, im Film bei 13,55 Sekunden. `landscape()` erzeugt leisen Wind und Wasserrauschen aus zwei unterschiedlich gefilterten und modulierten Frequenzbändern. Für entfernte Glocken verwendet `ping()` fünf leicht unharmonische Teiltöne. Die Karte startet stumm.
+
+`ping()` spielt beim Tippen auf den See einen einzelnen leisen Sinuston bei 880 Hz. Er klingt weich aus. Zwischen zwei Tönen liegen mindestens 180 Millisekunden, damit sich bei schnellen Tipps keine lauten Klänge aufbauen.
+
 ## Responsive Design und Performance
 
 Die Oberfläche verwendet CSS Custom Properties, Flexbox, Grid, `clamp()`, Viewport-Einheiten, Media Queries und Safe-Area-Inset-Werte. Im breiten Layout steht der Grußtext links und das Motiv rechts; im Hochformat wird das Motiv oberhalb des zentrierten Textes positioniert. `layout()` berechnet den grafischen Mittelpunkt, die Wasserlinie, den Skalierungsfaktor und die Canvas-Auflösung passend zur Ansicht.
@@ -234,7 +249,7 @@ Wesentliche Optimierungen:
 - Statische und dynamische Canvas-Ebenen werden getrennt gezeichnet.
 - Vorberechnete Sprites und Partikeldaten reduzieren die pro Frame erforderliche Arbeit.
 - Sehr schwach sichtbare Elemente werden teilweise übersprungen (Alpha-Culling).
-- `requestAnimationFrame()` steuert den Renderzyklus; im ruhigen Betrieb gilt ein Mindestintervall von 29 ms. Während des Motivwechsels, der ersten Feuerwerke, der Klickblitze und des Sternenregens sinkt es auf 15 ms.
+- `requestAnimationFrame()` steuert den Renderzyklus. Im ruhigen Betrieb gilt ein Mindestintervall von 29 ms. Bei bewegungsreichen Effekten wie dem Aufbau, dem Motivwechsel oder Wasserwellen sinkt es auf 15 ms.
 - Bei anhaltend langsamen Bildfolgen (zwölf Bilder über 50 ms, schnellere Bilder zählen jeweils einen Schritt zurück) steigen die beiden Mindestintervalle bis zum Neuladen auf 45 bzw. 29 ms. Das Zielbudget sinkt auf 1,5 Millionen Pixel. Spirale, Glitzer, Staub und Spiegelung werden gröber abgetastet. Der PNG-Export behält die volle Detailstufe.
 - Bei pausiertem Film, verborgenem Tab und im statischen Kartenmodus ruht die Animationsschleife.
 - Die Canvas-Skalierung berücksichtigt `devicePixelRatio`, eine Obergrenze von 2,1 und ein Pixelbudget von ungefähr 3,3 Millionen Pixeln pro Haupt-Canvas. Die Mindestskalierung von 0,76 kann bei sehr großen Ansichten zu einer Überschreitung dieses Zielbudgets führen.
@@ -245,7 +260,7 @@ Die genannten Werte sind Implementierungsparameter, keine gemessenen Performance
 
 ## Eingebettete Ressourcen
 
-Die dokumentierte `index.html` umfasst rund 2,96 MB (dezimal). Der überwiegende Teil besteht aus Base64-kodierten Medien und Schriftarten. Die Base64-Darstellung erhöht den Platzbedarf binärer Ressourcen um ungefähr ein Drittel.
+Die dokumentierte `index.html` umfasst rund 2,97 MB (dezimal). Der überwiegende Teil besteht aus Base64-kodierten Medien und Schriftarten. Die Base64-Darstellung erhöht den Platzbedarf binärer Ressourcen um ungefähr ein Drittel.
 
 | Ressource | Format | Auflösung | Binärgröße vor Base64 |
 | --- | --- | --- | ---: |
@@ -255,7 +270,7 @@ Die dokumentierte `index.html` umfasst rund 2,96 MB (dezimal). Der überwiegende
 | Noscript-Ersatzbild | WebP | 1920 × 1080 | 289 KB |
 | Vier eingebettete Fonts | WOFF | – | 128 KB |
 
-Das Hintergrundbild allein beansprucht kodiert rund 2,26 MB bzw. 76 % der HTML-Datei. HTML, CSS, JavaScript und sonstige Inhalte belegen ohne die Base64-Daten rund 59 KB.
+Das Hintergrundbild allein beansprucht kodiert rund 2,26 MB bzw. 76 % der HTML-Datei. HTML, CSS, JavaScript und sonstige Inhalte belegen ohne die Base64-Daten rund 70 KB.
 
 Typografie: **Cormorant Garamond** (Regular, Italic) für die Überschriften und **DM Sans** (Regular, Bold) für Fließtext und Bedienelemente. Das Logo wird in `logo()` aus der eingebetteten Vorlage ausgeschnitten, per Pixelverarbeitung farblich angepasst und freigestellt.
 
@@ -278,7 +293,10 @@ Der Export verwendet je Motiv einen festen Animationszeitpunkt und deaktiviert i
 | Escape | Download-Menü schließen oder Film beenden |
 | Ton an / aus | Musik und Klangakzente aktivieren/deaktivieren |
 | Stern anklicken, antippen oder per Enter/Leertaste aktivieren | Sternenregen oder einen ruhigen Lichtschein auslösen |
-| Klick / Antippen der Szene | Zusätzliches Feuerwerk im normalen Kartenmodus |
+| Projektlogo anklicken, antippen oder per Enter/Leertaste aktivieren | Herz aus Kacheln zeigen, bei reduzierter Bewegung als Standbild |
+| Maus über die Projektwelle bewegen oder die Welle antippen | Goldenen Lichtimpuls entlang der Welle auslösen |
+| See antippen | Die Spiegelung kurz bewegen und bei aktiviertem Ton ein leises Ping auslösen. Bei reduzierter Bewegung bleibt das Wasser ruhig. |
+| Himmel antippen | Zusätzliches Feuerwerk im normalen Kartenmodus |
 
 Weitere Maßnahmen: semantische HTML-Elemente, ARIA-Labels, Live-Regionen, sichtbarer Tastaturfokus und eine statische Ersatzgrafik bei deaktiviertem JavaScript. `prefers-reduced-motion` unterbindet CSS-Animationen und reduziert die fortlaufenden Bewegungen im Kartenmodus; ein bewusst gestarteter Film bleibt animiert.
 
