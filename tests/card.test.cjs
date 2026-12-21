@@ -30,9 +30,9 @@ async function card(t,width,height,reducedMotion='reduce',content=html,slow=fals
     let stamp=0;
     const queue=[];
     window.requestAnimationFrame=fn=>queue.push(fn);
-    window.stepFrames=n=>{
+    window.stepFrames=(n,ms=100)=>{
       for(let i=0;i<n;i++){
-        stamp+=100;
+        stamp+=ms;
         queue.splice(0).forEach(fn=>fn(stamp));
       }
       return queue.length;
@@ -506,6 +506,12 @@ test('Nach dem Film klingt die Musik aus und die Seeatmosphäre bleibt erhalten'
   const page=await card(t,800,520,'no-preference',html,true);
   const result=await page.evaluate(async()=>{
     let ctx,loops=0;
+    const chord=[];
+    const noteStart=OscillatorNode.prototype.start;
+    OscillatorNode.prototype.start=function(at){
+      if(this.frequency.value>100)chord.push([this.frequency.value,at]);
+      return noteStart.call(this,at);
+    };
     window.AudioContext=class extends OfflineAudioContext{
       constructor(){super(1,5*44100,44100);ctx=this}
       async resume(){}
@@ -527,10 +533,13 @@ test('Nach dem Film klingt die Musik aus und die Seeatmosphäre bleibt erhalten'
     const data=(await ctx.startRendering()).getChannelData(0);
     window.stepFrames(3);
     const rms=(a,b)=>Math.sqrt(data.slice(a*44100,b*44100).reduce((sum,x)=>sum+x*x,0)/((b-a)*44100));
-    return {loops,music:rms(.1,1.3),lake:rms(3.75,4.85),finished:document.getElementById('player').hidden};
+    return {chord,loops,music:rms(.1,1.3),lake:rms(3.75,4.85),finished:document.getElementById('player').hidden};
   });
   assert.equal(result.finished,true);
   assert.equal(result.loops,1);
+  // From 16.50 s the final willow and its chord begin 150 ms later, plus 15 ms audio lead.
+  assert.ok(result.chord.some(([hz,t])=>Math.abs(hz-146.83)<.02&&Math.abs(t-.165)<.001));
+  assert.ok(result.chord.some(([hz,t])=>Math.abs(hz-659.26)<.02&&Math.abs(t-.425)<.001));
   assert.ok(result.lake>.0001&&result.music>result.lake*2,JSON.stringify(result));
 });
 
@@ -558,4 +567,107 @@ test('Das erste goldene Feuerwerk erhellt den Schnee, auch nach Zurückspulen',a
   assert.ok(peak.pines>before.pines+20000&&peak.pines>after.pines+20000);
   assert.ok(before.sky>christmas.sky);
   assert.deepEqual(replay,peak);
+});
+
+test('Langes Drücken zeigt Wunschstern und Danke, Ziehen bricht die Geste ab',async t=>{
+  const page=await card(t,390,844);
+  const star=page.locator('#treeStar'),logo=page.locator('#logoButton');
+  const read=()=>page.locator('#scene').evaluate(canvas=>canvas.toDataURL());
+  const before=await read();
+  const box=await logo.boundingBox();
+  await page.mouse.move(box.x+18,box.y+15);
+  await page.mouse.down();
+  await page.mouse.move(box.x+50,box.y+15);
+  await page.mouse.up();
+  assert.ok(await read()===before);
+  await star.press('Space',{delay:850});
+  assert.ok(await read()!==before);
+  assert.equal(await star.evaluate(el=>el.classList.contains('lit')),false);
+  await shot(page,'wunschstern');
+  await star.press('Enter');
+  assert.ok(await star.evaluate(el=>el.classList.contains('lit')));
+  assert.ok(await read()===before,'Ein kurzer Druck beendet den statischen Wunschstern');
+  // A real touch sequence also generates a follow-up click on release.
+  const touch=await page.context().newCDPSession(page);
+  await touch.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:box.x+36,y:box.y+16}]});
+  await page.waitForTimeout(850);
+  await touch.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+  await star.waitFor({state:'hidden'});
+  const outsideHeart=()=>page.evaluate(()=>{
+    const data=document.getElementById('scene').getContext('2d').getImageData(38,195,66,100).data;
+    let lit=0;
+    for(let i=3;i<data.length;i+=4)if(data[i]>200)lit++;
+    return lit;
+  });
+  assert.ok(await outsideHeart()>900);
+  await shot(page,'danke');
+  await star.waitFor();
+  await logo.tap();
+  assert.ok(await outsideHeart()<250);
+});
+
+test('4K-PNGs in beiden Ausrichtungen enthalten den persönlichen Gruß',async t=>{
+  const page=await card(t,390,844);
+  await page.evaluate(()=>{
+    location.hash='name=Lena';
+    const write=CanvasRenderingContext2D.prototype.fillText;
+    window.labels=[];
+    CanvasRenderingContext2D.prototype.fillText=function(text,...args){
+      window.labels.push(text);
+      write.call(this,text,...args);
+    };
+  });
+  await page.waitForFunction(()=>document.querySelector('#dedication').textContent==='Für Lena');
+  for(const [id,w,h,name] of [['portrait4k',2160,3840,'Weihnachten-2026-4K-Hochformat.png'],
+    ['landscape4k',3840,2160,'Neujahr-2027-4K.png']]){
+    await page.tap('#save');
+    const [download]=await Promise.all([page.waitForEvent('download',{timeout:30000}),page.tap('#'+id)]);
+    assert.equal(download.suggestedFilename(),name);
+    const file=fs.readFileSync(await download.path());
+    assert.deepEqual([file.readUInt32BE(16),file.readUInt32BE(20)],[w,h]);
+    assert.ok(file.length>1000000);
+    const labels=await page.evaluate(()=>window.labels.splice(0));
+    assert.ok(labels.includes('FÜR LENA')&&labels.includes(w<h?'Weihnachten':'neues Jahr'));
+    fs.writeFileSync('screenshots/'+name,file);
+    await page.tap('#switch');
+  }
+});
+
+test('Nach stabilen Bildzeiten kehrt die Auflösung in zwei Stufen zurück',async t=>{
+  const page=await card(t,1100,680,'no-preference',html,true);
+  await page.keyboard.press('k');
+  await page.waitForSelector('#card.panorama',{state:'attached'});
+  const widths=await page.evaluate(()=>{
+    const view=document.getElementById('scene'),full=view.width;
+    window.stepFrames(13);
+    const low=view.width;
+    window.stepFrames(61,50);
+    const medium=view.width;
+    window.stepFrames(76,40);
+    return [full,low,medium,view.width];
+  });
+  const [full,low,medium,restored]=widths;
+  assert.ok(low<medium&&medium<full,JSON.stringify(widths));
+  assert.equal(restored,full);
+});
+
+test('Lichtimpulse, Sternblüten und Schlussweide bleiben beim Spulen synchron',async t=>{
+  const page=await card(t,960,600,'no-preference',html,true);
+  await page.evaluate(()=>{
+    document.querySelector('#play').click();document.querySelector('#pause').click();
+    window.at=at=>{
+      const seek=document.querySelector('#seek');
+      seek.value=at;seek.dispatchEvent(new Event('input'));
+      const c=document.querySelector('#scene');
+      const pixels=c.getContext('2d').getImageData(0,0,c.width,c.height).data;
+      return pixels.reduce((sum,v)=>sum+v,0);
+    };
+  });
+  for(const [at,name] of [[10.95,'impuls-gold'],[14.15,'sternbluete'],[15.15,'kaskade'],
+    [17.45,'schlussweide'],[18.75,'nachglut']]){
+    const first=await page.evaluate(at=>window.at(at),at);
+    await shot(page,name);
+    const repeat=await page.evaluate(at=>{window.at(8);return window.at(at)},at);
+    assert.equal(first,repeat);
+  }
 });
