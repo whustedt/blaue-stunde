@@ -68,6 +68,8 @@ for(const [width,height] of [[1280,720],[390,844]]){
     if(process.env.BASE_HTML){
       const base=await card(t,width,height,'reduce',fs.readFileSync(process.env.BASE_HTML,'utf8'));
       await shot(base,'vorher-'+width);
+      await base.click('#switch');
+      await shot(base,'neujahr-vorher-'+width);
     }
     const page=await card(t,width,height);
     const star=page.locator('#treeStar');
