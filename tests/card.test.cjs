@@ -340,3 +340,158 @@ test('Film mit Ton, Kamerafahrt, Pause und Rückkehr zur Karte',async t=>{
   await page.click('#sound');
   assert.equal(await page.getAttribute('#sound','aria-pressed'),'false');
 });
+
+test('Persönliche Anrede, lange Namen, PNG und Rückkehr zum Teamgruß',async t=>{
+  const page=await card(t,320,640);
+  const dedication=page.locator('#dedication');
+  const name=async(value,expected)=>{
+    await page.evaluate(value=>location.hash='name='+encodeURIComponent(value),value);
+    await page.waitForFunction(text=>document.getElementById('dedication').textContent===text,expected);
+  };
+  await name('  María-José  ','Für María-José');
+  assert.match(await page.textContent('#words'),/Genieß die freien Tage/);
+  await page.evaluate(()=>{
+    const draw=CanvasRenderingContext2D.prototype.fillText;
+    window.exportText=[];
+    CanvasRenderingContext2D.prototype.fillText=function(text,...args){
+      window.exportText.push(text);
+      return draw.call(this,text,...args);
+    };
+  });
+  await page.tap('#save');
+  await Promise.all([page.waitForEvent('download'),page.tap('#still')]);
+  const written=await page.evaluate(()=>window.exportText);
+  assert.ok(written.includes('FÜR MARÍA-JOSÉ')&&written.includes('Genieß die freien Tage.'));
+  await name('Anna-Sophia von Eichenwald','Für Anna-Sophia von Eichenwald');
+  assert.ok(await dedication.evaluate(el=>el.scrollWidth<=el.clientWidth+1));
+  assert.ok(await page.locator('#switch').evaluate(el=>el.getBoundingClientRect().bottom<=innerHeight));
+  await shot(page,'anrede-mobil');
+  await name('<img src=x onerror=alert(1)>','Für unser Team');
+  assert.match(await page.textContent('#words'),/Genießt die freien Tage/);
+  assert.equal(await page.locator('#dedication img').count(),0);
+});
+
+test('Mitternacht schaltet die geöffnete Karte genau einmal nach Ortszeit um',async t=>{
+  const page=await card(t,800,520,'reduce',html,false,'2026-12-31T22:59:59.600Z');
+  assert.equal(await page.textContent('#second'),'Weihnachten');
+  await page.clock.setFixedTime(new Date('2026-12-31T23:00:00Z'));
+  await page.waitForFunction(()=>document.getElementById('second').textContent==='neues Jahr');
+  await page.click('#switch');
+  await page.evaluate(()=>window.dispatchEvent(new Event('pageshow')));
+  await page.waitForTimeout(500);
+  assert.equal(await page.textContent('#second'),'Weihnachten');
+});
+
+test('Mitternacht nach Rückkehr in den Tab respektiert eine Film-Pause',async t=>{
+  const page=await card(t,900,600,'no-preference',html,true,'2026-12-31T22:58:00Z');
+  await page.evaluate(()=>{
+    window.stepFrames(28);
+    document.getElementById('play').click();
+    document.getElementById('pause').click();
+  });
+  await page.clock.setFixedTime(new Date('2026-12-31T23:00:02Z'));
+  await page.evaluate(()=>document.dispatchEvent(new Event('visibilitychange')));
+  assert.ok(await page.isVisible('#player'));
+  assert.equal(await page.evaluate(()=>window.stepFrames(3)),0);
+  await page.keyboard.press('Escape');
+  await page.evaluate(()=>window.stepFrames(6));
+  assert.equal(await page.textContent('#second'),'Weihnachten');
+  await shot(page,'innehalten');
+  await page.evaluate(()=>window.stepFrames(22));
+  assert.equal(await page.textContent('#second'),'neues Jahr');
+  await shot(page,'mitternacht');
+});
+
+test('Winterpanorama füllt das Hochformat und lässt sich mit Touch und Tastatur schließen',async t=>{
+  const page=await card(t,390,844);
+  await page.tap('#cinema');
+  assert.ok(await page.isHidden('header')&&await page.isHidden('#copy')&&await page.isHidden('#treeStar'));
+  assert.equal(await page.evaluate(()=>document.activeElement.id),'leave');
+  assert.equal(await page.locator('#scene').evaluate(el=>el.getBoundingClientRect().height),844);
+  await shot(page,'panorama-mobil');
+  await page.touchscreen.tap(155,205);
+  assert.equal(await page.evaluate(()=>document.activeElement.id),'cinema');
+  assert.equal(await page.getAttribute('#sound','aria-pressed'),'false');
+  await page.keyboard.press('k');
+  await page.keyboard.press('m');
+  await page.waitForFunction(()=>document.getElementById('sound').getAttribute('aria-pressed')==='true');
+  await page.keyboard.press('Escape');
+  assert.ok(await page.isVisible('#switch'));
+  assert.equal(await page.getAttribute('#sound','aria-pressed'),'true');
+  await page.tap('#sound');
+});
+
+test('Sternbild und Winterpanorama im Zeitverlauf, Herz schimmert beim Auflösen',async t=>{
+  const page=await card(t,1280,720,'no-preference',html,true);
+  await page.evaluate(()=>{
+    window.stepFrames(28);
+    document.getElementById('logoButton').click();
+    window.stepFrames(29);
+  });
+  await shot(page,'herz-gold');
+  await page.keyboard.press('k');
+  await page.waitForSelector('#card.panorama',{state:'attached'});
+  await page.evaluate(()=>window.stepFrames(146));
+  await shot(page,'sternbild-panorama');
+  await page.keyboard.press('k');
+  await page.waitForSelector('#copy',{state:'visible'});
+  assert.equal(await page.textContent('#second'),'Weihnachten');
+});
+
+test('Nach dem Film klingt die Musik aus und die Seeatmosphäre bleibt erhalten',async t=>{
+  const page=await card(t,800,520,'no-preference',html,true);
+  const result=await page.evaluate(async()=>{
+    let ctx,loops=0;
+    window.AudioContext=class extends OfflineAudioContext{
+      constructor(){super(1,5*44100,44100);ctx=this}
+      async resume(){}
+    };
+    const start=AudioBufferSourceNode.prototype.start;
+    AudioBufferSourceNode.prototype.start=function(...args){
+      if(this.loop)loops++;
+      return start.apply(this,args);
+    };
+    const click=id=>document.getElementById(id).click();
+    window.stepFrames(28);
+    click('play');click('pause');
+    const seek=document.getElementById('seek');
+    seek.value=16.5;
+    seek.dispatchEvent(new Event('input'));
+    seek.dispatchEvent(new Event('change'));
+    await document.getElementById('sound').onclick();
+    click('pause');
+    const data=(await ctx.startRendering()).getChannelData(0);
+    window.stepFrames(3);
+    const rms=(a,b)=>Math.sqrt(data.slice(a*44100,b*44100).reduce((sum,x)=>sum+x*x,0)/((b-a)*44100));
+    return {loops,music:rms(.1,1.3),lake:rms(3.75,4.85),finished:document.getElementById('player').hidden};
+  });
+  assert.equal(result.finished,true);
+  assert.equal(result.loops,1);
+  assert.ok(result.lake>.0001&&result.music>result.lake*2,JSON.stringify(result));
+});
+
+test('Das erste goldene Feuerwerk erhellt den Schnee, auch nach Zurückspulen',async t=>{
+  const page=await card(t,900,600,'no-preference',html,true);
+  const frames=await page.evaluate(()=>{
+    document.getElementById('play').click();
+    document.getElementById('pause').click();
+    const seek=document.getElementById('seek');
+    const scene=document.getElementById('scene'),ctx=scene.getContext('2d');
+    const scale=scene.width/900;
+    function red(x,y,w,h){
+      const pixels=ctx.getImageData(x*scale,y*scale,w*scale,h*scale).data;
+      let total=0;
+      for(let i=0;i<pixels.length;i+=4)total+=pixels[i]*pixels[i+3]/255;
+      return total;
+    }
+    return [10.3,13.1,13.35,14.2,13.35].map(at=>{
+      seek.value=at;
+      seek.dispatchEvent(new Event('input'));
+      return {pines:red(4,360,62,136),sky:red(450,90,120,165)};
+    });
+  });
+  const [christmas,before,peak,after,replay]=frames;
+  assert.ok(peak.pines>before.pines+20000&&peak.pines>after.pines+20000);
+  assert.ok(before.sky>christmas.sky);
+  assert.deepEqual(replay,peak);
+});

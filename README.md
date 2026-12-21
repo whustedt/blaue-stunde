@@ -6,14 +6,18 @@ Die Anwendung ist eine **Self-contained Single-File Web Application** mit eigene
 
 ## Funktionsumfang
 
-- Bis zum Jahreswechsel startet die Karte mit Weihnachten. Beim Öffnen ab dem 1. Januar 2027 erscheint zuerst die Jahreszahl. Maßgeblich ist die lokale Uhr des Geräts. Beide Motive bleiben auswählbar.
+- Bis zum Jahreswechsel startet die Karte mit Weihnachten. Beim Öffnen ab dem 1. Januar 2027 erscheint zuerst die Jahreszahl. Maßgeblich ist die lokale Uhr des Geräts. Eine bereits geöffnete Karte läutet das neue Jahr automatisch ein. Beide Motive bleiben auswählbar.
+- Mondlicht, Wolkenschleier und Nebelschwaden über dem See begleiten die Szene. Die Lämpchen am Baum pulsieren in unterschiedlichen Goldtönen. Mit etwas Geduld lässt sich das Projektlogo als Sternbild entdecken.
+- Vor dem Jahreswechsel verlangsamt sich der Schnee, der Himmel wird dunkler und die Musik leiser. Dann geht das Blau in Violett und Roségold über. Goldenes Feuerwerk erhellt den Schnee auf den Tannen und Berghängen.
+- Über das Bergsymbol oder die Taste **K** lässt sich ein bildschirmfüllendes Winterpanorama ohne Schrift und Bedienelemente öffnen. Ein Klick, ein Tipp oder **Esc** führt zur Karte zurück.
+- Die Anrede lässt sich über einen Link wie `#name=Thomas` personalisieren. Sie erscheint auch im PNG.
 - Beim ersten Start mit Weihnachten schimmert das Logo kurz auf. Die Kacheln leuchten am Baum innerhalb von zwei Sekunden von unten nach oben auf. Die goldene Spirale folgt ihnen bis zur Baumspitze. Danach erscheint der Gruß. Bei reduzierter Bewegung ist die Karte sofort vollständig sichtbar. Ohne verfügbaren Sitzungsspeicher kann der Aufbau beim Neuladen erneut erscheinen.
-- Beim Antippen des Logos zeichnen kleine blaue Kacheln eine feine Herzkontur. Ein goldener Lichtpunkt läuft auf beiden Seiten zur Spitze. Anschließend kehren die Kacheln zum vorherigen Motiv zurück.
+- Beim Antippen des Logos zeichnen kleine blaue Kacheln eine feine Herzkontur. Ein goldener Lichtpunkt läuft auf beiden Seiten zur Spitze. Das Herz schimmert zum Abschied kurz in warmem Gold. Anschließend kehren die Kacheln zum vorherigen Motiv zurück.
 - Sternschnuppen ziehen auf wechselnden Bahnen über den See. Die Fenster der Hütte flackern, aus dem Schornstein steigt Rauch. Große, unscharfe Schneeflocken im Vordergrund fallen schneller als die kleinen Flocken in der Ferne.
 - Ein Tipp auf den See bewegt kurz die Spiegelung. Bei eingeschaltetem Ton erklingt dazu ein leises Ping.
 - Nach acht Sekunden ohne Eingabe verschwinden die Bedienelemente. Eine Mausbewegung, ein Antippen oder eine Taste holt sie zurück. Das offene Downloadmenü und der sichtbare Tastaturfokus verhindern das Ausblenden.
 - Der Stern an der Baumspitze löst einen Sternenregen aus. Bei reduzierter Bewegung leuchtet er kurz auf.
-- Goldene Funken begleiten den Motivwechsel. Drei zeitlich versetzte Feuerwerkskörper spiegeln sich beim Jahreswechsel im Bergsee.
+- Goldene Funken begleiten den Motivwechsel. Fünf zeitlich versetzte Feuerwerkskörper spiegeln sich beim Jahreswechsel im Bergsee.
 - Animierter Weihnachtsbaum mit räumlich projizierten Kacheln, goldener Lichterspirale, Stern und Schneefall
 - Fließender, umkehrbarer Motivwechsel zwischen Weihnachten und Neujahr durch Particle Morphing
 - Dynamische blaue Projektwelle, Wasserspiegelungen und prozedurales Feuerwerk
@@ -33,11 +37,21 @@ Die Anwendung kann unverändert als statische Website auf GitHub Pages veröffen
 
 Die Open-Graph-Angaben verweisen auf [GitHub Pages](https://whustedt.github.io/blaue-stunde/) und `vorschau.jpg` (1200 × 630 Pixel). Das Bild zeigt die Karte ohne Bedienelemente. Beim Umzug auf eine eigene Domain müssen `og:url` und `og:image` angepasst werden. Die Vorschau wird von den jeweiligen Diensten abgerufen und kann zwischengespeichert werden.
 
+### Persönlicher Gruß
+
+Ein Link wie [Für Thomas](https://whustedt.github.io/blaue-stunde/#name=Thomas) ersetzt „Für unser Team“ durch „Für Thomas“ und verwendet im Weihnachtsgruß die Einzahl. Für Leerzeichen kann man `%20` verwenden. Die Karte akzeptiert Namen mit bis zu 32 Zeichen, darunter Buchstaben mit Akzenten, Leerzeichen, Bindestriche, Punkte und Apostrophe. Bei fehlender oder ungültiger Angabe bleibt der Teamgruß erhalten. Zum Zurücksetzen den Teil ab `#` entfernen.
+
+Der Browser sendet das URL-Fragment beim Seitenabruf nicht an GitHub Pages. Der Name bleibt im Link, im Browserverlauf und auf dem exportierten Bild sichtbar. Die Karte speichert ihn nicht separat. Die gemeinsame Linkvorschau bleibt unverändert.
+
+### Winterpanorama
+
+Das Bergsymbol oder **K** blendet zur Landschaft über. Der See füllt auch im Hochformat die verfügbare Fläche. Für eine Präsentation kann man vorher Vollbild und Ton einschalten. Das Panorama übernimmt die Toneinstellung. **M** schaltet den Ton im Panorama um. Mit einem Klick, einem Tipp, **K** oder **Esc** kehrt man zur Grußkarte zurück.
+
 ### Lokale Ausführung
 
 Die Datei `index.html` herunterladen oder das Repository klonen und die Datei in einem aktuellen Browser öffnen. Eine Internetverbindung ist nach dem Herunterladen nicht notwendig. Alternativ lässt sich die Seite mit einem lokalen statischen Webserver ausliefern, z. B. über `python -m http.server 8000` und `http://localhost:8000/`.
 
-Die Audiosynthese startet erst nach Betätigung des Ton-Buttons. Verfügbarkeit von Vollbild und Download hängt von den Berechtigungen und Fähigkeiten des jeweiligen Browsers ab.
+Die Audiosynthese startet erst beim Einschalten des Tons. Verfügbarkeit von Vollbild und Download hängt von den Berechtigungen und Fähigkeiten des jeweiligen Browsers ab.
 
 ## Repository-Struktur
 
@@ -54,7 +68,7 @@ Das Single-File-Konzept ist beabsichtigt: Die Karte lässt sich ohne zusätzlich
 
 ## Browserprüfungen
 
-GitHub Actions prüft Pull Requests und Änderungen auf `main` in Chromium. Die Tests simulieren Desktop und Smartphone und prüfen unter anderem den Jahreswechsel, den PNG-Download, das Spulen im Film, die Sternschnuppen, die Herzkontur und die Spiegelung. Am See prüfen sie die Reichweite und das Abklingen der Welle sowie Tonhöhe, Pegel und Stummschaltung des Pings.
+GitHub Actions prüft Pull Requests und Änderungen auf `main` in Chromium. Die Tests simulieren Desktop und Smartphone und prüfen unter anderem den Jahreswechsel, den PNG-Download, das Spulen im Film, die Sternschnuppen, die Herzkontur und die Spiegelung. Weitere Tests simulieren Mitternacht im geöffneten Tab und während der Filmpause, kontrollieren die Anrede im PNG, die Lichtreflexe auf Tannen, das Panorama und den musikalischen Ausklang. Am See prüfen sie die Reichweite und das Abklingen der Welle sowie Tonhöhe, Pegel und Stummschaltung des Pings.
 
 Das Artefakt `kartenvergleich` enthält die spielbare `index.html` sowie Screenshots unter `tests/screenshots/`. Bei Pull Requests kommen Vergleichsbilder der Ausgangsfassung dazu. Zum Ausprobieren das ZIP entpacken, die HTML-Datei im Browser öffnen, den Ton einschalten und auf den See tippen.
 
@@ -138,11 +152,17 @@ Die sichtbare Darstellung ist in drei Canvas-Elemente und eine HTML-Oberfläche 
 
 Der Hintergrund wird in `bg()` bei Initialisierung und Größenänderungen gezeichnet. `draw()` rendert die dynamische Szene anhand von Layout, Animationszeit und Motivfortschritt. Zusätzliche, nicht im DOM eingebundene Canvas-Flächen dienen als Sprite-Caches und Reflexionspuffer.
 
+### Licht über dem Bergsee
+
+`veil()` berechnet zwei transparente Texturen aus mehreren Schichten geglätteten Rauschens. `atmosphere()` versetzt diese Texturen langsam gegeneinander. Sie bilden hohe Wolkenschleier und flache Nebelbänke am Ufer. Für das Winterpanorama passt die Karte den Bildausschnitt an die Fenstergröße an und behält die Hütte im Blick.
+
+`snowMask()` ermittelt beim Laden helle Schneeflächen aus dem eingebetteten Bergbild. Die Lichtimpulse und das Feuerwerk verwenden dieselben Startzeiten und Abstände. Auch ein goldener Klickblitz erhellt den Schnee. Beim Spulen bleiben Farbe, Licht und Schneefall an die Filmposition gebunden. Das Sternbild zeichnet die Kontur der Projektwelle mit 25 Lichtpunkten nach und erscheint erstmals nach 16 Sekunden.
+
 ### Pseudo-3D-Weihnachtsbaum
 
 Der Baum besteht aus Kacheln auf 30 horizontalen Ringen. Der Radius nimmt nach unten zu. Zylindrische Koordinaten, zeitabhängige Sinus- und Kosinusfunktionen sowie eine tiefenabhängige Skalierung und Zeichenreihenfolge simulieren die räumliche Rotation. Die Kacheln werden nicht durch eine 3D-Engine erzeugt, sondern als vorberechnete 2D-Sprites mit unterschiedlichen Farben, Transparenzen und Verzerrungen gerendert.
 
-Die goldene Lichterspirale um den Baum umfasst ungefähr 4,34 Windungen. `lights()` wird sowohl vor als auch nach `tileField()` aufgerufen, sodass Lichtpunkte und Linien räumlich hinter bzw. vor den Kacheln erscheinen. `star()` ergänzt die Baumspitze um pulsierende Leuchthöfe und radiale Lichtstrahlen.
+Die goldene Lichterspirale um den Baum umfasst ungefähr 4,34 Windungen. 146 Lämpchen haben feste Positionen auf der Spirale und eigene Helligkeitsverläufe. `lights()` wird sowohl vor als auch nach `tileField()` aufgerufen, sodass Lichtpunkte und Linien räumlich hinter bzw. vor den Kacheln erscheinen. `star()` ergänzt die Baumspitze um pulsierende Leuchthöfe und radiale Lichtstrahlen.
 
 ### Particle Morphing: Weihnachten → 2027
 
@@ -198,6 +218,8 @@ Beim Antippen des Sees liest `ripple()` einen Ausschnitt von Hintergrund und Spi
 
 ## Film und Zustandsverwaltung
 
+Für den Jahreswechsel prüft `checkMidnight()` die lokale Gerätezeit bis zum 1. Januar 2027. Bei sichtbarer Karte beginnt der Wechsel um Mitternacht. War der Tab im Hintergrund oder das Gerät im Ruhezustand, wird der Wechsel bei der Rückkehr nachgeholt. Ein laufender oder pausierter Film behält Vorrang. Nach Filmende oder Abbruch wird der Wechsel nachgeholt. Im Winterpanorama wechseln die Farben und das Feuerwerk leuchtet einmal auf. Bei reduzierter Bewegung erfolgt der Motivwechsel direkt.
+
 Im Kurzfilm fährt die Kamera langsam auf das Motiv zu und wieder zurück. Vordergrund und Hintergrund bewegen sich unterschiedlich stark um einen gemeinsamen Punkt an der Wasserlinie. Die Bedienelemente und der Text bleiben stehen. Bei reduzierter Bewegung entfällt die Kamerafahrt. Die zentrale Funktion `showFrame()` berechnet aus der aktuellen Filmposition die Parameter `opening` und `phase` sowie die Deckkraft der Texte und des Logos.
 
 | Zeit | Phase |
@@ -205,9 +227,11 @@ Im Kurzfilm fährt die Kamera langsam auf das Motiv zu und wieder zurück. Vorde
 | 0–1,38 s | Titelfolie |
 | 1,38–5,64 s | Aufbau des Weihnachtsbaums aus der Titelfolie |
 | 4,22–5,60 s | Einblendung von Logo und Grußtext |
-| 5,64–10,30 s | Weihnachtsmotiv |
+| 5,64–9,30 s | Weihnachtsmotiv |
+| 9,30–10,30 s | Licht und Musik werden gedämpft, der Schnee fällt langsamer |
 | 10,30–13,55 s | Morphing zur Zahl 2027 |
-| 13,55–20 s | Neujahrsmotiv mit Feuerwerk |
+| 13,55–16,65 s | Neujahrsmotiv mit Feuerwerk |
+| 16,65–20 s | Die Musik klingt aus, Wind und See bleiben hörbar |
 | Filmende | Rückkehr zur interaktiven Neujahrskarte |
 
 Die erste Transformation verwendet feste Ausgangspunkte (`anchors`) aus der Titelfolie. Die Timeline kann pausiert und per Schieberegler in Schritten von 0,05 Sekunden angesteuert werden.
@@ -235,6 +259,8 @@ const hz = 440 * Math.pow(2, (note - 69) / 12);
 `ping()` erzeugt pro Note vier Sinus-Oszillatoren mit Frequenzmultiplikatoren von 1, 2,001, 3,013 und 5,020. Unterschiedliche Lautstärken und exponentielle Gain-Hüllkurven erzeugen einen weichen, spieluhrartigen Klang. Die Tonfolge ist im Quellcode als eigenes Musikmotiv beschrieben. Eine externe Audioaufnahme ist nicht nötig.
 
 `score()` plant die Noten relativ zur Filmposition oder wiederholt das Motiv im Kartenmodus alle 20 Sekunden. `accent()` erzeugt zusätzliche kurze Tonfolgen beim Motivwechsel. `silence()` blendet die Audioausgabe aus und entfernt den alten Master-Gain-Knoten.
+
+Die Musik läuft über einen eigenen Gain-Knoten. `filmMix()` berechnet beim Start und nach dem Spulen den passenden Pegel und plant die Übergänge. Beim regulären Filmende bleiben Wind und Wasser hörbar. Ein neuer Motivwechsel, das Öffnen des Panoramas oder das erneute Einschalten des Tons startet die Musik wieder. Beim manuellen Filmabbruch kehrt die Karte sofort zur normalen Musik zurück.
 
 Bei eingeschaltetem Ton gibt die Uhr des AudioContext den Takt vor. Der Schlussakkord des Motivwechsels erklingt nach 2,65 Sekunden, im Film bei 13,55 Sekunden. `landscape()` erzeugt leisen Wind und Wasserrauschen aus zwei unterschiedlich gefilterten und modulierten Frequenzbändern. Für entfernte Glocken verwendet `ping()` fünf leicht unharmonische Teiltöne. Die Karte startet stumm.
 
@@ -290,7 +316,9 @@ Der Export verwendet je Motiv einen festen Animationszeitpunkt und deaktiviert i
 | Pfeiltaste links / rechts | Weihnachts- bzw. Neujahrsmotiv auswählen (außerhalb des Films) |
 | Film abspielen | 20-Sekunden-Timeline starten |
 | Leertaste | Im Film pausieren oder fortsetzen, sofern der Fokus dies zulässt |
-| Escape | Download-Menü schließen oder Film beenden |
+| Bergsymbol oder K | Zwischen Winterpanorama und Karte wechseln |
+| M im Winterpanorama | Ton ein- oder ausschalten |
+| Escape | Download-Menü, Film oder Winterpanorama schließen |
 | Ton an / aus | Musik und Klangakzente aktivieren/deaktivieren |
 | Stern anklicken, antippen oder per Enter/Leertaste aktivieren | Sternenregen oder einen ruhigen Lichtschein auslösen |
 | Projektlogo anklicken, antippen oder per Enter/Leertaste aktivieren | Herz aus Kacheln zeigen, bei reduzierter Bewegung als Standbild |
