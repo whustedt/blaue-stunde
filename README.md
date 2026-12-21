@@ -7,8 +7,8 @@ Die Anwendung ist eine **Self-contained Single-File Web Application** mit eigene
 ## Funktionsumfang
 
 - Bis zum Jahreswechsel startet die Karte mit Weihnachten. Beim Öffnen ab dem 1. Januar 2027 erscheint zuerst die Jahreszahl. Maßgeblich ist die lokale Uhr des Geräts. Eine bereits geöffnete Karte läutet das neue Jahr automatisch ein. Beide Motive bleiben auswählbar.
-- Mondlicht, Wolkenschleier und Nebelschwaden über dem See begleiten die Szene. Die Lämpchen am Baum pulsieren in unterschiedlichen Goldtönen. Mit etwas Geduld lässt sich das Projektlogo als Sternbild entdecken.
-- Vor dem Jahreswechsel verlangsamt sich der Schnee, der Himmel wird dunkler und die Musik leiser. Dann geht das Blau in Violett und Roségold über. Goldenes Feuerwerk erhellt den Schnee auf den Tannen und Berghängen.
+- Feine Wolkenschleier ziehen durch das Mondlicht. Ein dünner Nebelstreifen liegt am fernen Ufer. Die Lämpchen am Baum pulsieren in unterschiedlichen Goldtönen. Mit etwas Geduld lässt sich das Projektlogo als Sternbild entdecken.
+- Vor dem Jahreswechsel verlangsamt sich der Schnee, der Himmel wird dunkler und die Musik leiser. Zum Feuerwerk lichtet sich der Nebel. Der Himmel bleibt nachtblau, am Horizont schimmert etwas Gold. Die Feuerwerksblitze erhellen den Schnee auf Tannen und Berghängen.
 - Über das Bergsymbol oder die Taste **K** lässt sich ein bildschirmfüllendes Winterpanorama ohne Schrift und Bedienelemente öffnen. Ein Klick, ein Tipp oder **Esc** führt zur Karte zurück.
 - Die Anrede lässt sich über einen Link wie `#name=Thomas` personalisieren. Sie erscheint auch im PNG.
 - Beim ersten Start mit Weihnachten schimmert das Logo kurz auf. Die Kacheln leuchten am Baum innerhalb von zwei Sekunden von unten nach oben auf. Die goldene Spirale folgt ihnen bis zur Baumspitze. Danach erscheint der Gruß. Bei reduzierter Bewegung ist die Karte sofort vollständig sichtbar. Ohne verfügbaren Sitzungsspeicher kann der Aufbau beim Neuladen erneut erscheinen.

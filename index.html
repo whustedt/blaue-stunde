@@ -598,15 +598,17 @@ function atmosphere(c,L,t,k,a,dolly,flash){
   c.save();
   backgroundScale(c,L,dolly);
   c.globalCompositeOperation='lighter';
-  haze(c,x,horizon*.91,skyWidth*.34,horizon*.38,'#528fde',a*(panorama?.48:.23));
-  haze(c,x,horizon*.927,skyWidth*.135,horizon*.105,'#b1daff',a*(panorama?.39:.18));
+  // Let the air clear as the fireworks take over the lighting.
+  const air=a*(1-.48*k);
+  haze(c,x,horizon*.91,skyWidth*.34,horizon*.32,'#528fde',air*(panorama?.24:.12));
+  haze(c,x,horizon*.927,skyWidth*.135,horizon*.09,'#b1daff',air*(panorama?.22:.105));
   if(k>0){
-    haze(c,w*.65,horizon*.54,w*.85,horizon*.81,'#7e378a',a*k*.42);
-    haze(c,w*.59,horizon*.94,w*.66,horizon*.235,'#ff8368',a*k*.32);
+    haze(c,w*.65,horizon*.63,w*.65,horizon*.68,'#0b345c',a*k*.18);
+    haze(c,w*.59,horizon*.966,w*.36,horizon*.09,'#ffd58b',a*k*.105);
   }
-  c.globalAlpha=a*.23;
+  c.globalAlpha=air*.085;
   c.drawImage(wisps,inset+skyWidth*(.1+.1*sin(t*.024)),horizon*.54,skyWidth*.84,horizon*.44);
-  c.globalAlpha=a*.14;
+  c.globalAlpha=air*.05;
   c.drawImage(wisps,inset+skyWidth*(-.31+.09*cos(t*.031)),horizon*.53,skyWidth*.94,horizon*.3);
   if(flash>.001){
     c.globalAlpha=.35*flash;
@@ -614,9 +616,9 @@ function atmosphere(c,L,t,k,a,dolly,flash){
   }
   // Wisps touch the far shore. Different speeds keep their contours changing.
   for(let i=0;i<2;i++){
-    c.globalAlpha=a*(i?.27:.34);
+    c.globalAlpha=air*(i?.10:.135);
     c.drawImage(mist,inset+skyWidth*((i?.26:-.14)+.07*sin(t*(i?.056:.037)+i*4)),
-      water-horizon*(i?.094:.059),skyWidth*(i?.89:.78),horizon*(i?.157:.107));
+      water-horizon*(i?.053:.033),skyWidth*(i?.89:.78),horizon*(i?.08:.057));
   }
   if(panorama){
     for(let i=0;i<64;i++){

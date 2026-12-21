@@ -81,6 +81,22 @@ for(const [width,height] of [[1280,720],[390,844]]){
     assert.equal(await page.textContent('#second'),'neues Jahr');
     assert.ok(await star.isHidden());
     assert.ok(await star.evaluate(el=>!el.classList.contains('lit')));
+    await shot(page,'neujahr-'+width);
+    // Sample open sky away from the fireworks, including the static background.
+    const [red,green,blue]=await page.evaluate(()=>{
+      const [x,y,w,h]=innerWidth<600?[18,95,47,66]:[550,145,130,175];
+      const ctx=document.createElement('canvas').getContext('2d');
+      ctx.canvas.width=w;
+      ctx.canvas.height=h;
+      for(const id of ['night','scene'])ctx.drawImage(document.getElementById(id),-x,-y);
+      const pixels=ctx.getImageData(0,0,w,h).data;
+      const totals=[0,0,0];
+      for(let i=0;i<pixels.length;i+=4){
+        for(let channel=0;channel<3;channel++)totals[channel]+=pixels[i+channel];
+      }
+      return totals;
+    });
+    assert.ok(blue>green&&green>red*1.5,'Der Neujahrshimmel bleibt nachtblau');
     await page.click('#save');
     const [download]=await Promise.all([page.waitForEvent('download'),page.click('#still')]);
     assert.equal(download.suggestedFilename(),'Neujahr-2027.png');
