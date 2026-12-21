@@ -8,6 +8,7 @@ Die Anwendung ist eine **Self-contained Single-File Web Application** mit eigene
 
 - Bis zum Jahreswechsel startet die Karte mit Weihnachten. Beim Öffnen ab dem 1. Januar 2027 erscheint zuerst die Jahreszahl. Maßgeblich ist die lokale Uhr des Geräts. Eine bereits geöffnete Karte läutet das neue Jahr automatisch ein. Beide Motive bleiben auswählbar.
 - Feine Wolkenschleier ziehen durch das Mondlicht. Ein dünner Nebelstreifen liegt am fernen Ufer. Die Lämpchen am Baum pulsieren in unterschiedlichen Goldtönen. Das Projektlogo erscheint als Sternbild an wechselnden Stellen am Himmel.
+- Baumstern, Lichterkette, Kachelkanten, Sternschnuppen, Feuerwerk und einzelne Wasserreflexe leuchten auf geeigneten HDR-Displays heller als normales Weiß. Auf anderen Displays geben farbige Lichthöfe und kontrastreiche Kanten den Lichtpunkten mehr Tiefe.
 - Vor dem Jahreswechsel verlangsamt sich der Schnee, der Himmel wird dunkler und die Musik leiser. Zum Feuerwerk lichtet sich der Nebel. Der Himmel bleibt nachtblau, am Horizont schimmert etwas Gold. Die Feuerwerksblitze erhellen den Schnee auf Tannen und Berghängen.
 - Über das Bergsymbol oder die Taste **K** lässt sich ein bildschirmfüllendes Winterpanorama ohne Schrift und Bedienelemente öffnen. Ein Klick, ein Tipp oder **Esc** führt zur Karte zurück.
 - Die Anrede lässt sich über einen Link wie `#name=Thomas` personalisieren. Sie erscheint auch im PNG.
@@ -70,6 +71,8 @@ Das Single-File-Konzept ist beabsichtigt: Die Karte lässt sich ohne zusätzlich
 
 GitHub Actions prüft Pull Requests und Änderungen auf `main` in Chromium. Die Tests simulieren Desktop und Smartphone und prüfen unter anderem den Jahreswechsel, den PNG-Download, das Spulen im Film, die Sternschnuppen, die Herzkontur und die Spiegelung. Weitere Tests simulieren Mitternacht im geöffneten Tab und während der Filmpause, kontrollieren die Anrede im PNG, die Lichtreflexe auf Tannen, das Panorama und den musikalischen Ausklang. Am See prüfen sie die Reichweite und das Abklingen der Welle sowie Tonhöhe, Pegel und Stummschaltung des Pings.
 
+Der WebGPU-Test verwendet eine virtuelle GPU und zeichnet mit dem Shader der Karte in eine auslesbare 16-Bit-Textur. Er prüft Werte oberhalb von SDR-Weiß, transparente Bildbereiche, das Spulen und den Ausfall der GPU. Die tatsächliche Leuchtdichte lässt sich nur an einem HDR-Bildschirm beurteilen.
+
 Das Artefakt `kartenvergleich` enthält die spielbare `index.html` sowie Screenshots unter `tests/screenshots/`. Bei Pull Requests kommen Vergleichsbilder der Ausgangsfassung dazu. Zum Ausprobieren das ZIP entpacken, die HTML-Datei im Browser öffnen, den Ton einschalten und auf den See tippen.
 
 Für einen lokalen Test mit Node.js 22 die folgenden Befehle im Repository ausführen.
@@ -89,6 +92,7 @@ npm test
 | CSS | Responsives Layout, Typografie, Farbverläufe, Glassmorphism, Übergänge |
 | Vanilla JavaScript | Anwendungszustand, Rendering, Timeline, Interaktionen |
 | Canvas 2D API | Prozedurale Grafik, Pseudo-3D, Partikel, Spiegelung, PNG-Export |
+| WebGPU und WGSL | Optionale HDR-Lichtspitzen |
 | Web Audio API | Additive Klangsynthese mit Oszillatoren und Gain-Hüllkurven |
 | SVG | Favicon und skalierbare UI-Icons |
 | Data-URLs / Base64 | Einbettung von Bildern und WOFF-Schriftarten |
@@ -98,7 +102,7 @@ npm test
 | Blob / Object URLs | Lokaler Bildexport ohne Server |
 | ARIA / Content Security Policy | Zugänglichkeit und Einschränkung von Ressourcen |
 
-Kein React, Vue, Three.js, WebGL, WebGPU, GSAP oder sonstiges externes Framework. Die räumliche Optik entsteht durch mathematische Projektion auf eine 2D-Zeichenfläche.
+Die räumliche Optik entsteht durch mathematische Projektion auf eine 2D-Zeichenfläche. Die Karte verwendet keine externen Frameworks.
 
 ## Architektur
 
@@ -115,6 +119,7 @@ flowchart TD
     F --> H["Web Audio API"]
     G --> I["Hintergrund, Szene und Logo"]
     G --> J["PNG-Export"]
+    G --> K["Optionale HDR-Lichtspitzen mit WebGPU"]
 ```
 
 ### Aufbau der `index.html`
@@ -141,12 +146,13 @@ Die JavaScript-Logik ist in einer Immediately Invoked Function Expression (IIFE)
 
 ### Layered Rendering
 
-Die sichtbare Darstellung ist in drei Canvas-Elemente und eine HTML-Oberfläche unterteilt:
+Die Karte kombiniert eine HTML-Oberfläche mit drei Canvas-Elementen und einer optionalen HDR-Ebene.
 
 | Ebene | Aufgabe |
 | --- | --- |
 | `#night` | Statischer Hintergrund: Bergsee, Farbstimmung und Leuchthöfe |
 | `#scene` | Dynamische Szene: Baum, Welle, Zahl 2027, Schnee, Feuerwerk und Reflexion |
+| `#hdr` | Optionale transparente WebGPU-Ebene für die hellsten Lichtpunkte |
 | `#logo` | Aus der eingebetteten Logovorlage freigestelltes Projektlogo |
 | HTML/CSS | Texte, Navigation, Aktionsbuttons und Filmsteuerung |
 
@@ -212,9 +218,18 @@ Für häufig genutzte Effekte werden jeweils acht Farbvarianten vorberechnet:
 | --- | --- | --- |
 | `fog` | 112 × 112 px | Radiale Leuchthöfe |
 | `lamps` | 72 × 72 px | Lichtpunkte |
+| `radiance` | 96 × 96 px | Heller Kern mit farbigem innerem und weichem äußerem Leuchthof |
 | `tiles` | 80 × 80 px | Kacheln mit Farbverläufen und Konturen |
 
 Über `drawImage()` werden die Sprites wiederverwendet. `globalCompositeOperation = 'lighter'` ermöglicht additive Lichtüberlagerung und eine Bloom-ähnliche Optik ohne Shader. `globalAlpha` steuert die Transparenz.
+
+### HDR-Lichtspitzen
+
+Die Karte zeichnet das vollständige Motiv einschließlich der Lichthöfe mit Canvas 2D. Meldet der Browser `(dynamic-range: high)`, prüft `updateHDR()` zusätzlich die Verfügbarkeit von WebGPU und erweitertem Tone Mapping. Bei Erfolg zeichnet ein WGSL-Shader die hellsten Lichtkerne in eine transparente `rgba16float`-Ebene mit `toneMapping.mode` auf `extended`. Die Positionen stammen aus denselben Koordinaten und Transformationen wie die normalen Lichtquellen. Die Ebene übernimmt auch die Kamerafahrt im Film. Schrift, Hintergrund und Steuerelemente bleiben unverändert.
+
+Beim Wechsel des Displays prüft die Karte den Dynamikumfang erneut. Bei fehlender Unterstützung, Geräteverlust oder anhaltend niedriger Bildrate bleibt die normale Darstellung aktiv. PNG-Dateien und die Vergleichsbilder der Tests zeigen die SDR-Version.
+
+Zum Prüfen auf einem HDR-Gerät die Karte über GitHub Pages öffnen und HDR im Betriebssystem aktivieren. Baumstern und Feuerwerk bei etwa 13,35 Sekunden im Film eignen sich für den Vergleich mit der weißen Schrift. In den Entwicklertools zeigt ein zusätzliches Canvas mit der ID `hdr` die aktive HDR-Ausgabe an. Wie hell die Lichtspitzen tatsächlich erscheinen, hängt vom Display, der Helligkeitseinstellung und dem Browser ab.
 
 ### Dynamische Wasserspiegelung
 
