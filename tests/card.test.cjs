@@ -559,3 +559,88 @@ test('Das erste goldene Feuerwerk erhellt den Schnee, auch nach Zurückspulen',a
   assert.ok(before.sky>christmas.sky);
   assert.deepEqual(replay,peak);
 });
+
+for(const [width,height] of [[1280,720],[390,844]]){
+  test('Hütte und Winterpost bei '+width+' × '+height,async t=>{
+    const page=await card(t,width,height);
+    const cabin=page.locator('#enterCabin');
+    if(width<600)await cabin.tap();
+    else await cabin.click();
+    assert.ok(await page.isVisible('#inside[open] #room'));
+    assert.equal(await page.evaluate(()=>document.activeElement.id),'return');
+    const cups=await page.locator('#cups').evaluate(c=>[c.width,c.height]);
+    assert.deepEqual(cups,width<600?[852,1846]:[1672,941]);
+    await shot(page,'kaffeepause-'+width);
+    await page.keyboard.press('Escape');
+    assert.ok(await page.isHidden('#inside'));
+    if(width>=600)assert.equal(await page.evaluate(()=>document.activeElement.id),'enterCabin');
+    if(width<600){
+      await page.evaluate(()=>location.hash='name=Jana');
+      await page.waitForFunction(()=>document.getElementById('addressee').textContent==='Jana');
+      await page.tap('#turn');
+    }else await page.keyboard.press('u');
+    assert.ok(await page.isVisible('#inside[open] #paper'));
+    assert.equal(await page.textContent('#salutation'),width<600?'Hallo Jana,':'Liebes Team,');
+    await page.evaluate(()=>document.fonts.ready);
+    assert.ok(await page.locator('#paper').evaluate(p=>p.scrollHeight<=p.clientHeight+1));
+    await shot(page,'winterpost-'+width);
+    await page.keyboard.press('ArrowRight');
+    await page.click('#return');
+    assert.ok(await page.isHidden('#inside'));
+    assert.equal(await page.textContent('#second'),'Weihnachten');
+  });
+}
+
+test('Der Film zeigt die neue Jahreszahl zuerst im See, auch nach Zurückspulen',async t=>{
+  const page=await card(t,1280,720,'no-preference',html,true);
+  await page.evaluate(()=>{
+    document.querySelector('#play').click();
+    document.querySelector('#pause').click();
+  });
+  const sample=at=>page.evaluate(at=>{
+    const seek=document.querySelector('#seek'),canvas=document.querySelector('#scene');
+    seek.value=at;seek.dispatchEvent(new Event('input'));
+    const ctx=canvas.getContext('2d'),scale=canvas.width/1280;
+    // The outer digits are beyond the narrow reflection of the tree.
+    const patch=ctx.getImageData(680*scale,619*scale,93*scale,69*scale).data;
+    let light=0;
+    for(let i=0;i<patch.length;i+=4)light+=patch[i+1]*patch[i+3]/255;
+    return light;
+  },at);
+  await sample(3.1);
+  await shot(page,'abendlicht');
+  const before=await sample(9.25),future=await sample(10.25);
+  assert.equal(await page.textContent('#second'),'Weihnachten');
+  assert.ok(future>before);
+  const bar=await page.locator('#player').boundingBox();
+  assert.ok(bar.x+bar.width<670);
+  await shot(page,'zukunft-im-see');
+  await sample(14);
+  assert.equal(await page.textContent('#second'),'neues Jahr');
+  assert.equal(await sample(10.25),future);
+  assert.ok(await page.isHidden('#turn')&&await page.isHidden('#enterCabin'));
+});
+
+test('Beim Umdrehen und Zurückdrehen bleiben Fokus und Motiv erhalten',async t=>{
+  const page=await card(t,900,600,'no-preference',html,true);
+  await page.evaluate(()=>window.stepFrames(28));
+  await page.focus('#turn');
+  await page.keyboard.press('u');
+  await page.evaluate(()=>Promise.all(document.getElementById('paper').getAnimations().map(a=>a.finished)));
+  await page.keyboard.press('u');
+  await page.waitForFunction(()=>!document.getElementById('inside').open,null,{polling:50});
+  await page.waitForFunction(()=>document.activeElement.id==='turn'&&!document.getElementById('card').getAnimations().length,null,{polling:50});
+  assert.equal(await page.evaluate(()=>window.stepFrames(2)),1);
+  assert.equal(await page.textContent('#second'),'Weihnachten');
+  assert.equal(await page.locator('#card').evaluate(c=>getComputedStyle(c).transform),'none');
+});
+
+test('Mitternacht wartet auf die Rückkehr von der Rückseite',async t=>{
+  const page=await card(t,320,568);
+  await page.keyboard.press('u');
+  await page.clock.setFixedTime(new Date('2026-12-31T23:00:02Z'));
+  await page.evaluate(()=>window.dispatchEvent(new Event('pageshow')));
+  assert.equal(await page.textContent('#second'),'Weihnachten');
+  await page.keyboard.press('Escape');
+  await page.waitForFunction(()=>document.querySelector('#second').textContent==='neues Jahr');
+});

@@ -7,11 +7,14 @@ Die Anwendung ist eine **Self-contained Single-File Web Application** mit eigene
 ## Funktionsumfang
 
 - Bis zum Jahreswechsel startet die Karte mit Weihnachten. Beim Öffnen ab dem 1. Januar 2027 erscheint zuerst die Jahreszahl. Maßgeblich ist die lokale Uhr des Geräts. Eine bereits geöffnete Karte läutet das neue Jahr automatisch ein. Beide Motive bleiben auswählbar.
+- Fußspuren treffen sich am verschneiten Ufer und führen zur Hütte. Ein Klick auf die Hütte öffnet die Kaffeepause mit zwei dampfenden Tassen am Fenster.
+- Die umgeschlagene Ecke rechts unten oder **U** zeigt die Rückseite mit einem Gruß in Handschrift, einer selbst gestalteten Briefmarke und einem Poststempel vom 24. Dezember 2026. **Esc** führt zurück.
+- Die goldene Schrift verändert ihren Glanz leicht mit der Mausposition oder bei einer Berührung. Bei reduzierter Bewegung bleiben Gold und Dampf ruhig.
 - Feine Wolkenschleier ziehen durch das Mondlicht. Ein dünner Nebelstreifen liegt am fernen Ufer. Die Lämpchen am Baum pulsieren in unterschiedlichen Goldtönen. Das Projektlogo erscheint als Sternbild an wechselnden Stellen am Himmel.
 - Baumstern, Lichterkette, Kachelkanten, Sternschnuppen, Feuerwerk und einzelne Wasserreflexe leuchten auf geeigneten HDR-Displays heller als normales Weiß. Auf anderen Displays geben farbige Lichthöfe und kontrastreiche Kanten den Lichtpunkten mehr Tiefe.
 - Vor dem Jahreswechsel verlangsamt sich der Schnee, der Himmel wird dunkler und die Musik leiser. Zum Feuerwerk lichtet sich der Nebel. Der Himmel bleibt nachtblau, am Horizont schimmert etwas Gold. Die Feuerwerksblitze erhellen den Schnee auf Tannen und Berghängen.
-- Über das Bergsymbol oder die Taste **K** lässt sich ein bildschirmfüllendes Winterpanorama ohne Schrift und Bedienelemente öffnen. Ein Klick, ein Tipp oder **Esc** führt zur Karte zurück.
-- Die Anrede lässt sich über einen Link wie `#name=Thomas` personalisieren. Sie erscheint auch im PNG.
+- Über das Bergsymbol oder die Taste **K** lässt sich ein bildschirmfüllendes Winterpanorama ohne Schrift und Bedienelemente öffnen. Außerhalb der Hütte führt ein Klick oder Tipp zur Karte zurück. **Esc** schließt jeweils die aktuelle Ansicht.
+- Die Anrede lässt sich über einen Link wie `#name=Thomas` personalisieren. Der Name erscheint auch auf der Rückseite und im PNG.
 - Beim ersten Start mit Weihnachten schimmert das Logo kurz auf. Die Kacheln leuchten am Baum innerhalb von zwei Sekunden von unten nach oben auf. Die goldene Spirale folgt ihnen bis zur Baumspitze. Danach erscheint der Gruß. Bei reduzierter Bewegung ist die Karte sofort vollständig sichtbar. Ohne verfügbaren Sitzungsspeicher kann der Aufbau beim Neuladen erneut erscheinen.
 - Beim Antippen des Logos zeichnen kleine blaue Kacheln eine feine Herzkontur. Ein goldener Lichtpunkt läuft auf beiden Seiten zur Spitze. Das Herz schimmert zum Abschied kurz in warmem Gold. Anschließend kehren die Kacheln zum vorherigen Motiv zurück.
 - Sternschnuppen ziehen auf wechselnden Bahnen über den See. Die Fenster der Hütte flackern, aus dem Schornstein steigt Rauch. Große, unscharfe Schneeflocken im Vordergrund fallen schneller als die kleinen Flocken in der Ferne.
@@ -69,7 +72,7 @@ Das Single-File-Konzept ist beabsichtigt: Die Karte lässt sich ohne zusätzlich
 
 ## Browserprüfungen
 
-GitHub Actions prüft Pull Requests und Änderungen auf `main` in Chromium. Die Tests simulieren Desktop und Smartphone und prüfen unter anderem den Jahreswechsel, den PNG-Download, das Spulen im Film, die Sternschnuppen, die Herzkontur und die Spiegelung. Weitere Tests simulieren Mitternacht im geöffneten Tab und während der Filmpause, kontrollieren die Anrede im PNG, die Lichtreflexe auf Tannen, das Panorama und den musikalischen Ausklang. Am See prüfen sie die Reichweite und das Abklingen der Welle sowie Tonhöhe, Pegel und Stummschaltung des Pings.
+GitHub Actions prüft Pull Requests und Änderungen auf `main` in Chromium. Die Tests simulieren Desktop und Smartphone und prüfen unter anderem den Jahreswechsel, den PNG-Download, das Spulen im Film, die Sternschnuppen, die Herzkontur und die Spiegelung. Weitere Tests simulieren Mitternacht im geöffneten Tab und während der Filmpause, kontrollieren die Anrede im PNG, die Lichtreflexe auf Tannen, das Panorama und den musikalischen Ausklang. Weitere Prüfungen erfassen beide Formate der Kaffeepause, persönliche Winterpost, die vorauseilende Spiegelung und Mitternacht bei geöffneter Rückseite. Am See prüfen sie die Reichweite und das Abklingen der Welle sowie Tonhöhe, Pegel und Stummschaltung des Pings.
 
 Der WebGPU-Test verwendet eine virtuelle GPU und zeichnet mit dem Shader der Karte in eine auslesbare 16-Bit-Textur. Er prüft Werte oberhalb von SDR-Weiß, transparente Bildbereiche, das Spulen und den Ausfall der GPU. Die tatsächliche Leuchtdichte lässt sich nur an einem HDR-Bildschirm beurteilen.
 
@@ -235,27 +238,29 @@ Zum Prüfen auf einem HDR-Gerät die Karte über GitHub Pages öffnen und HDR im
 
 `reflect()` kopiert den Bereich oberhalb der Wasserlinie einschließlich der per Klick ausgelösten Blitze in den 620 × 140 Pixel großen Puffer `mirror`. Die Bildinformation wird anschließend in horizontalen, vertikal gespiegelten bzw. neu abgetasteten Streifen unterhalb der Wasserlinie gerendert. Zeitabhängige horizontale Verschiebungen und eine abnehmende Deckkraft simulieren Wasserbewegungen (Scanline Distortion). Direkt unter einem Klickblitz verstärken kurze Lichtstreifen in der Farbe des Blitzes den Reflex auf den Wellen.
 
+Die Jahreszahl erscheint zuerst im Spiegelbild. `reflectedYear()` nutzt dieselben Kacheln wie die fertige 2027, zeichnet sie einmal weich in einen Puffer und spiegelt dessen Zeilen mit leichtem Versatz. Beim manuellen Wechsel bleibt der Baum dafür 0,56 Sekunden stehen. Die Gesamtdauer bis zum Schlussakkord bleibt gleich.
+
 Beim Antippen des Sees liest `ripple()` einen Ausschnitt von Hintergrund und Spiegelung in einen Puffer von 192 × 68 Pixeln. Ein flacher Wellenkamm verschiebt die Spiegelung leicht. Der Effekt klingt nach 1,2 Sekunden ab. Bei mehreren Tipps sind höchstens zwei Wellen gleichzeitig sichtbar.
 
 ## Film und Zustandsverwaltung
 
-Für den Jahreswechsel prüft `checkMidnight()` die lokale Gerätezeit bis zum 1. Januar 2027. Bei sichtbarer Karte beginnt der Wechsel um Mitternacht. War der Tab im Hintergrund oder das Gerät im Ruhezustand, wird der Wechsel bei der Rückkehr nachgeholt. Ein laufender oder pausierter Film behält Vorrang. Nach Filmende oder Abbruch wird der Wechsel nachgeholt. Im Winterpanorama wechseln die Farben und das Feuerwerk leuchtet einmal auf. Bei reduzierter Bewegung erfolgt der Motivwechsel direkt.
+Für den Jahreswechsel prüft `checkMidnight()` die lokale Gerätezeit bis zum 1. Januar 2027. Bei sichtbarer Karte beginnt der Wechsel um Mitternacht. War der Tab im Hintergrund oder das Gerät im Ruhezustand, wird der Wechsel bei der Rückkehr nachgeholt. Während des Films, der Kaffeepause oder beim Lesen der Rückseite wartet der Wechsel bis zur Rückkehr. Im Winterpanorama wechseln die Farben und das Feuerwerk leuchtet einmal auf. Bei reduzierter Bewegung erfolgt der Motivwechsel direkt.
 
 Im Kurzfilm fährt die Kamera langsam auf das Motiv zu und wieder zurück. Vordergrund und Hintergrund bewegen sich unterschiedlich stark um einen gemeinsamen Punkt an der Wasserlinie. Die Bedienelemente und der Text bleiben stehen. Bei reduzierter Bewegung entfällt die Kamerafahrt. Die zentrale Funktion `showFrame()` berechnet aus der aktuellen Filmposition die Parameter `opening` und `phase` sowie die Deckkraft der Texte und des Logos.
 
 | Zeit | Phase |
 | --- | --- |
 | 0–1,38 s | Titelfolie |
-| 1,38–5,64 s | Aufbau des Weihnachtsbaums aus der Titelfolie |
+| 1,38–5,64 s | Der See der Titelfolie wird zum Bergsee, die Projektwelle löst sich in die Kacheln des Baumes auf |
 | 4,22–5,60 s | Einblendung von Logo und Grußtext |
 | 5,64–9,30 s | Weihnachtsmotiv |
-| 9,30–10,30 s | Licht und Musik werden gedämpft, der Schnee fällt langsamer |
+| 9,30–10,30 s | Die 2027 erscheint im Wasser unter dem Baum. Licht und Musik werden gedämpft, der Schnee fällt langsamer |
 | 10,30–13,55 s | Morphing zur Zahl 2027 |
 | 13,55–16,65 s | Neujahrsmotiv mit Feuerwerk |
 | 16,65–20 s | Die Musik klingt aus, Wind und See bleiben hörbar |
 | Filmende | Rückkehr zur interaktiven Neujahrskarte |
 
-Die erste Transformation verwendet feste Ausgangspunkte (`anchors`) aus der Titelfolie. Die Timeline kann pausiert und per Schieberegler in Schritten von 0,05 Sekunden angesteuert werden.
+Die Titelfolie und die Ausgangspunkte der Kacheln (`anchors`) nutzen dieselbe Position und Skalierung aus `titleLayout()`. In `dusk()` bleibt die freigestellte blaue Welle sichtbar, während der Himmel und die Wasserfläche nacheinander abdunkeln. Die Timeline kann pausiert und per Schieberegler in Schritten von 0,05 Sekunden angesteuert werden.
 
 | Zustandsvariable | Bedeutung |
 | --- | --- |
@@ -307,7 +312,7 @@ Die genannten Werte sind Implementierungsparameter, keine gemessenen Performance
 
 ## Eingebettete Ressourcen
 
-Die dokumentierte `index.html` umfasst rund 2,97 MB (dezimal). Der überwiegende Teil besteht aus Base64-kodierten Medien und Schriftarten. Die Base64-Darstellung erhöht den Platzbedarf binärer Ressourcen um ungefähr ein Drittel.
+Die dokumentierte `index.html` umfasst rund 3,80 MB (dezimal). Der überwiegende Teil besteht aus Base64-kodierten Medien und Schriftarten. Die Base64-Darstellung erhöht den Platzbedarf binärer Ressourcen um ungefähr ein Drittel.
 
 | Ressource | Format | Auflösung | Binärgröße vor Base64 |
 | --- | --- | --- | ---: |
@@ -315,11 +320,17 @@ Die dokumentierte `index.html` umfasst rund 2,97 MB (dezimal). Der überwiegende
 | `slide` | WebP | 1536 × 864 | 34 KB |
 | `original` | WebP | 1536 × 1024 | 26 KB |
 | Noscript-Ersatzbild | WebP | 1920 × 1080 | 289 KB |
-| Vier eingebettete Fonts | WOFF | – | 128 KB |
+| Kaffeepause quer und hoch | WebP | 1672 × 941 und 852 × 1846 | 522 KB |
+| Cormorant Garamond und DM Sans | WOFF | – | 128 KB |
+| Caveat, Latin und Latin Extended | WOFF2 | – | 70 KB |
 
-Das Hintergrundbild allein beansprucht kodiert rund 2,26 MB bzw. 76 % der HTML-Datei. HTML, CSS, JavaScript und sonstige Inhalte belegen ohne die Base64-Daten rund 70 KB.
+Das Hintergrundbild allein beansprucht kodiert rund 2,26 MB bzw. 60 % der HTML-Datei. HTML, CSS, JavaScript und sonstige Inhalte belegen ohne die Base64-Daten rund 112 KB.
 
-Typografie: **Cormorant Garamond** (Regular, Italic) für die Überschriften und **DM Sans** (Regular, Bold) für Fließtext und Bedienelemente. Das Logo wird in `logo()` aus der eingebetteten Vorlage ausgeschnitten, per Pixelverarbeitung farblich angepasst und freigestellt.
+Die Karte verwendet **Cormorant Garamond** für Überschriften, **DM Sans** für Fließtext und Bedienelemente sowie **Caveat** für den handschriftlichen Gruß (`@fontsource/caveat` 5.3.1). Das Logo wird in `logo()` aus der eingebetteten Vorlage ausgeschnitten, per Pixelverarbeitung farblich angepasst und freigestellt.
+
+### Kaffeepause und Rückseite
+
+Die beiden Fensteransichten wurden mit Bild-KI auf Basis der vorhandenen Seeansicht erstellt. `roomLayout()` setzt das eingebettete Projektlogo streifenweise auf die gewölbte Tasse. Nur die kleine Fläche über den Tassen wird für den Dampf neu gezeichnet. Solange der Dialog offen ist, ruht die Animation der Landschaft. Die Briefmarke kombiniert die Seeansicht mit dem Logo. Ein gemeinsames Papierkorn gibt der Rückseite und der Goldschrift Struktur.
 
 ## PNG-Export
 
@@ -338,8 +349,10 @@ Der Export verwendet je Motiv einen festen Animationszeitpunkt und deaktiviert i
 | Film abspielen | 20-Sekunden-Timeline starten |
 | Leertaste | Im Film pausieren oder fortsetzen, sofern der Fokus dies zulässt |
 | Bergsymbol oder K | Zwischen Winterpanorama und Karte wechseln |
-| M im Winterpanorama | Ton ein- oder ausschalten |
-| Escape | Download-Menü, Film oder Winterpanorama schließen |
+| Hütte anklicken, antippen oder per Enter/Leertaste aktivieren | Kaffeepause öffnen |
+| Ecke rechts unten oder U | Karte umdrehen |
+| M im Winterpanorama, in der Hütte oder auf der Rückseite | Ton ein- oder ausschalten |
+| Escape | Rückseite, Kaffeepause, Download-Menü, Film oder Winterpanorama schließen |
 | Ton an / aus | Musik und Klangakzente aktivieren/deaktivieren |
 | Stern anklicken, antippen oder per Enter/Leertaste aktivieren | Sternenregen oder einen ruhigen Lichtschein auslösen |
 | Projektlogo anklicken, antippen oder per Enter/Leertaste aktivieren | Herz aus Kacheln zeigen, bei reduzierter Bewegung als Standbild |
@@ -364,7 +377,7 @@ Inline-CSS und Inline-JavaScript bleiben aufgrund der Single-File-Architektur er
 
 | Gewünschte Änderung | Ansatzpunkt in `index.html` |
 | --- | --- |
-| Grußtexte und Datumsangaben | HTML-Startzustand, `messages`, `textFor()`, Exportbeschriftung |
+| Grußtexte und Datumsangaben | HTML-Startzustand, `#paper`, `readRecipient()`, `messages`, `textFor()`, Exportbeschriftung |
 | Farben und Typografie | CSS `:root`, `@font-face`, `rgb`, Sprite-Farbverläufe |
 | Baumform und Kacheln | `facets`, `tileField()`, Ringgeometrie |
 | Jahreszahl | `glyphs`, `numerals`, Zielkoordinaten und zugehörige Texte |
@@ -376,7 +389,7 @@ Mögliche Weiterentwicklungen sind die Komprimierung des Hintergrundbildes, eine
 
 ## Lizenzen und Hinweise
 
-Die eingebetteten Schriftarten Cormorant Garamond und DM Sans stehen unter der SIL Open Font License 1.1. Die entsprechenden Copyright- und Lizenztexte sind bereits vollständig in `index.html` enthalten und sollten bei Weitergabe erhalten bleiben.
+Die eingebetteten Schriftarten Cormorant Garamond, DM Sans und Caveat stehen unter der SIL Open Font License 1.1. Die entsprechenden Copyright- und Lizenztexte sind bereits vollständig in `index.html` enthalten und sollten bei Weitergabe erhalten bleiben.
 
 Für den Anwendungscode, die Bildressourcen und das Projektlogo wird durch diese Dokumentation keine zusätzliche Lizenz oder Nutzungsfreigabe erteilt. Eine separate Projektlizenz sollte nur nach Klärung der jeweiligen Rechte hinzugefügt werden.
 
