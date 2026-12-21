@@ -14,18 +14,19 @@ Die Anwendung ist eine **Self-contained Single-File Web Application** mit eigene
 - Die Anrede lässt sich über einen Link wie `#name=Thomas` personalisieren. Sie erscheint auch im PNG.
 - Beim ersten Start mit Weihnachten schimmert das Logo kurz auf. Die Kacheln leuchten am Baum innerhalb von zwei Sekunden von unten nach oben auf. Die goldene Spirale folgt ihnen bis zur Baumspitze. Danach erscheint der Gruß. Bei reduzierter Bewegung ist die Karte sofort vollständig sichtbar. Ohne verfügbaren Sitzungsspeicher kann der Aufbau beim Neuladen erneut erscheinen.
 - Beim Antippen des Logos zeichnen kleine blaue Kacheln eine feine Herzkontur. Ein goldener Lichtpunkt läuft auf beiden Seiten zur Spitze. Das Herz schimmert zum Abschied kurz in warmem Gold. Anschließend kehren die Kacheln zum vorherigen Motiv zurück.
-- Sternschnuppen ziehen auf wechselnden Bahnen über den See. Die Fenster der Hütte flackern, aus dem Schornstein steigt Rauch. Große, unscharfe Schneeflocken im Vordergrund fallen schneller als die kleinen Flocken in der Ferne.
+- Wer das Logo länger gedrückt hält, sieht das Wort „Danke“ aus blauen Kacheln. Ein langer Druck auf den Weihnachtsstern schickt eine goldene Sternschnuppe über den See. Bei aktiviertem Ton erklingt dazu ein einzelner Glockenton.
+- Die Fenster der Hütte flackern leicht. Ab und zu wird es in einem der Zimmer für einige Sekunden dunkler. Große Schneeflocken im Vordergrund fallen schneller als kleine in der Ferne. Einzelne Kristalle fangen kurz das Licht des Sterns und der Feuerwerke ein.
 - Ein Tipp auf den See bewegt kurz die Spiegelung. Bei eingeschaltetem Ton erklingt dazu ein leises Ping.
 - Nach acht Sekunden ohne Eingabe verschwinden die Bedienelemente. Eine Mausbewegung, ein Antippen oder eine Taste holt sie zurück. Das offene Downloadmenü und der sichtbare Tastaturfokus verhindern das Ausblenden.
 - Der Stern an der Baumspitze löst einen Sternenregen aus. Bei reduzierter Bewegung leuchtet er kurz auf.
-- Goldene Funken begleiten den Motivwechsel. Fünf zeitlich versetzte Feuerwerkskörper spiegeln sich beim Jahreswechsel im Bergsee.
+- Drei goldene Lichtimpulse begleiten den Wechsel ins neue Jahr. Eisblaues Feuerwerk öffnet sich in Blüten, goldene Funken fallen wie Weidenzweige oder rieseln in Kaskaden herab. Zur letzten großen Weide im Film erklingt ein Klavierakkord.
 - Animierter Weihnachtsbaum mit räumlich projizierten Kacheln, goldener Lichterspirale, Stern und Schneefall
 - Fließender, umkehrbarer Motivwechsel zwischen Weihnachten und Neujahr durch Particle Morphing
 - Dynamische blaue Projektwelle, Wasserspiegelungen und prozedurales Feuerwerk
 - Interaktion mit dem Motiv über Mausbewegungen und Klicks bzw. Antippen
 - 20-sekündiger Echtzeit-Kurzfilm mit Pause, Zeitleiste und Abbruch
 - Optionaler synthetischer Soundtrack und interaktive Klangakzente
-- PNG-Export beider Motive in Full HD (1920 × 1080 Pixel)
+- Beide Motive lassen sich als PNG in Full HD oder in 4K im Quer- und Hochformat speichern.
 - Vollbildmodus, sofern vom Browser unterstützt
 - Responsive Darstellung, Tastatursteuerung und Unterstützung reduzierter Bewegung
 - Offline nutzbar durch direktes Öffnen der vollständigen HTML-Datei
@@ -70,6 +71,8 @@ Das Single-File-Konzept ist beabsichtigt: Die Karte lässt sich ohne zusätzlich
 ## Browserprüfungen
 
 GitHub Actions prüft Pull Requests und Änderungen auf `main` in Chromium. Die Tests simulieren Desktop und Smartphone und prüfen unter anderem den Jahreswechsel, den PNG-Download, das Spulen im Film, die Sternschnuppen, die Herzkontur und die Spiegelung. Weitere Tests simulieren Mitternacht im geöffneten Tab und während der Filmpause, kontrollieren die Anrede im PNG, die Lichtreflexe auf Tannen, das Panorama und den musikalischen Ausklang. Am See prüfen sie die Reichweite und das Abklingen der Welle sowie Tonhöhe, Pegel und Stummschaltung des Pings.
+
+Weitere Tests prüfen das Abbrechen und Auslösen der langen Gesten, beide 4K-Formate mit persönlicher Anrede, die stufenweise Rückkehr zur vollen Auflösung und die Reproduzierbarkeit der Feuerwerke beim Spulen. Ein Offline-Audiotest misst die Einsätze im Schlussakkord und den Pegel nach dem Film.
 
 Der WebGPU-Test verwendet eine virtuelle GPU und zeichnet mit dem Shader der Karte in eine auslesbare 16-Bit-Textur. Er prüft Werte oberhalb von SDR-Weiß, transparente Bildbereiche, das Spulen und den Ausfall der GPU. Die tatsächliche Leuchtdichte lässt sich nur an einem HDR-Bildschirm beurteilen.
 
@@ -174,6 +177,8 @@ Auf der animierten Karte und im Winterpanorama erscheint das Sternbild nach 16 S
 
 Der Baum besteht aus Kacheln auf 30 horizontalen Ringen. Der Radius nimmt nach unten zu. Zylindrische Koordinaten, zeitabhängige Sinus- und Kosinusfunktionen sowie eine tiefenabhängige Skalierung und Zeichenreihenfolge simulieren die räumliche Rotation. Die Kacheln werden nicht durch eine 3D-Engine erzeugt, sondern als vorberechnete 2D-Sprites mit unterschiedlichen Farben, Transparenzen und Verzerrungen gerendert.
 
+Für den Glaseffekt verschiebt `tileField()` einen schmalen diagonalen Lichtstreifen innerhalb der Kacheln. Am Baum hängt seine Position vom Drehwinkel ab, bei der Jahreszahl von der Lage der Kachel und der Filmzeit.
+
 Die goldene Lichterspirale um den Baum umfasst ungefähr 4,34 Windungen. 146 Lämpchen haben feste Positionen auf der Spirale und eigene Helligkeitsverläufe. `lights()` wird sowohl vor als auch nach `tileField()` aufgerufen, sodass Lichtpunkte und Linien räumlich hinter bzw. vor den Kacheln erscheinen. `star()` ergänzt die Baumspitze um pulsierende Leuchthöfe und radiale Lichtstrahlen.
 
 ### Particle Morphing: Weihnachten → 2027
@@ -189,6 +194,8 @@ const sm = t => clamp(t)**2 * (3 - 2*clamp(t));
 ```
 
 `mix()` übernimmt die lineare Interpolation, während `sm()` (Smoothstep) den zeitlichen Verlauf glättet. `ramp()` wendet diese Glättung auf beliebige Zeitintervalle an. Der interaktive Motivwechsel dauert regulär 2,65 Sekunden. Bei aktivierter Bewegungsreduktion erfolgt er unmittelbar.
+
+Auch die Buchstaben in `lettering` bestehen aus Kacheln. Ein langer Druck auf das Logo lässt das aktuelle Motiv für vier Sekunden in den Schriftzug übergehen und wieder zurückkehren. Bei reduzierter Bewegung erscheint ein Standbild für 2,6 Sekunden. Dieselbe Zeit gilt für den Wunschstern.
 
 ### Partikelsysteme und prozedurale Effekte
 
@@ -206,7 +213,7 @@ Die 4.021 Einträge sind vorberechnete Partikelgruppen, nicht die Zahl gleichzei
 
 - `flurry()`: zeitabhängige Schneepositionen mit unterschiedlichen Geschwindigkeiten, Größen und Helligkeiten.
 - `wave()`: mehrschichtige Lichtwelle aus mathematischen Kurven, Partikeln und verzerrten Kacheln.
-- `firework()`: radiale Partikelbewegung mit abnehmender Expansionsgeschwindigkeit, Schwerkraftterm, Lichtspuren und Ausblendung.
+- `firework()` berechnet die Flugbahnen aus gebremster Ausbreitung und Schwerkraft. Weiden, Sternblüten und Kaskaden haben jeweils eigene Richtungen, Leuchtzeiten und Fallgeschwindigkeiten. Die Lichtpunkte gehen beim Sinken in orangefarbene Glut über.
 - `fest()`: zeitversetzte Feuerwerkseffekte für das Neujahrsmotiv. Jeder Feuerwerkskörper hat seinen eigenen Rhythmus und klingt vollständig aus, bevor er wieder erscheint.
 - Klicks in den Himmel erzeugen bis zu sechs zusätzliche, kurzlebige Feuerwerksereignisse. Mausbewegungen beeinflussen die Kacheln lokal.
 
@@ -235,6 +242,8 @@ Zum Prüfen auf einem HDR-Gerät die Karte über GitHub Pages öffnen und HDR im
 
 `reflect()` kopiert den Bereich oberhalb der Wasserlinie einschließlich der per Klick ausgelösten Blitze in den 620 × 140 Pixel großen Puffer `mirror`. Die Bildinformation wird anschließend in horizontalen, vertikal gespiegelten bzw. neu abgetasteten Streifen unterhalb der Wasserlinie gerendert. Zeitabhängige horizontale Verschiebungen und eine abnehmende Deckkraft simulieren Wasserbewegungen (Scanline Distortion). Direkt unter einem Klickblitz verstärken kurze Lichtstreifen in der Farbe des Blitzes den Reflex auf den Wellen.
 
+`lightSources()` liefert Position, Reichweite, Farbe und Helligkeit der aktiven Lichtquellen für Schnee und Wasser. `waterTrail()` verteilt schmale horizontale Reflexe entlang einer senkrechten Spur. Die Wellen unterbrechen die Spur und verschieben sie seitlich.
+
 Beim Antippen des Sees liest `ripple()` einen Ausschnitt von Hintergrund und Spiegelung in einen Puffer von 192 × 68 Pixeln. Ein flacher Wellenkamm verschiebt die Spiegelung leicht. Der Effekt klingt nach 1,2 Sekunden ab. Bei mehreren Tipps sind höchstens zwei Wellen gleichzeitig sichtbar.
 
 ## Film und Zustandsverwaltung
@@ -250,9 +259,9 @@ Im Kurzfilm fährt die Kamera langsam auf das Motiv zu und wieder zurück. Vorde
 | 4,22–5,60 s | Einblendung von Logo und Grußtext |
 | 5,64–9,30 s | Weihnachtsmotiv |
 | 9,30–10,30 s | Licht und Musik werden gedämpft, der Schnee fällt langsamer |
-| 10,30–13,55 s | Morphing zur Zahl 2027 |
+| 10,30–13,55 s | Die Zahl 2027 entsteht. Bei 10,86, 11,68 und 12,52 Sekunden treffen die Lichtimpulse auf die Klaviernoten. |
 | 13,55–16,65 s | Neujahrsmotiv mit Feuerwerk |
-| 16,65–20 s | Die Musik klingt aus, Wind und See bleiben hörbar |
+| 16,65–20 s | Die letzte goldene Weide öffnet sich zum Schlussakkord. Die Musik klingt aus, Wind und See bleiben hörbar. |
 | Filmende | Rückkehr zur interaktiven Neujahrskarte |
 
 Die erste Transformation verwendet feste Ausgangspunkte (`anchors`) aus der Titelfolie. Die Timeline kann pausiert und per Schieberegler in Schritten von 0,05 Sekunden angesteuert werden.
@@ -283,7 +292,9 @@ const hz = 440 * Math.pow(2, (note - 69) / 12);
 
 Die Musik läuft über einen eigenen Gain-Knoten. `filmMix()` berechnet beim Start und nach dem Spulen den passenden Pegel und plant die Übergänge. Beim regulären Filmende bleiben Wind und Wasser hörbar. Ein neuer Motivwechsel, das Öffnen des Panoramas oder das erneute Einschalten des Tons startet die Musik wieder. Beim manuellen Filmabbruch kehrt die Karte sofort zur normalen Musik zurück.
 
-Bei eingeschaltetem Ton gibt die Uhr des AudioContext den Takt vor. Der Schlussakkord des Motivwechsels erklingt nach 2,65 Sekunden, im Film bei 13,55 Sekunden. `landscape()` erzeugt leisen Wind und Wasserrauschen aus zwei unterschiedlich gefilterten und modulierten Frequenzbändern. Für entfernte Glocken verwendet `ping()` fünf leicht unharmonische Teiltöne. Die Karte startet stumm.
+Bei eingeschaltetem Ton gibt der AudioContext den Takt vor. Der interaktive Motivwechsel endet nach 2,65 Sekunden, die Verwandlung im Film bei 13,55 Sekunden. Ab 16,65 Sekunden erklingt ein gebrochener D-Dur-Akkord mit zusätzlicher None. Beim Spulen in den Ausklang berücksichtigt `ping()` die bereits verstrichene Zeit jeder Stimme.
+
+`landscape()` erzeugt leisen Wind und Wasserrauschen aus zwei unterschiedlich gefilterten und modulierten Frequenzbändern. Für entfernte Glocken verwendet `ping()` fünf leicht unharmonische Teiltöne. Die Karte startet stumm.
 
 `ping()` spielt beim Tippen auf den See einen einzelnen leisen Sinuston bei 880 Hz. Er klingt weich aus. Zwischen zwei Tönen liegen mindestens 180 Millisekunden, damit sich bei schnellen Tipps keine lauten Klänge aufbauen.
 
@@ -297,7 +308,8 @@ Wesentliche Optimierungen:
 - Vorberechnete Sprites und Partikeldaten reduzieren die pro Frame erforderliche Arbeit.
 - Sehr schwach sichtbare Elemente werden teilweise übersprungen (Alpha-Culling).
 - `requestAnimationFrame()` steuert den Renderzyklus. Im ruhigen Betrieb gilt ein Mindestintervall von 29 ms. Bei bewegungsreichen Effekten wie dem Aufbau, dem Motivwechsel oder Wasserwellen sinkt es auf 15 ms.
-- Bei anhaltend langsamen Bildfolgen (zwölf Bilder über 50 ms, schnellere Bilder zählen jeweils einen Schritt zurück) steigen die beiden Mindestintervalle bis zum Neuladen auf 45 bzw. 29 ms. Das Zielbudget sinkt auf 1,5 Millionen Pixel. Spirale, Glitzer, Staub und Spiegelung werden gröber abgetastet. Der PNG-Export behält die volle Detailstufe.
+- Bei anhaltend langsamen Bildfolgen senkt `adaptQuality()` das Zielbudget nach zwölf langsamen Frames auf 1,5 Millionen Pixel. Schnellere Frames reduzieren den Zähler. Die Mindestintervalle steigen auf 45 bzw. 29 ms. Spirale, Glitzer, Staub und Spiegelung werden gröber abgetastet. HDR und die beweglichen Glasreflexe pausieren.
+- Nach jeweils drei stabilen Sekunden steigt das Zielbudget zunächst auf 2,25 und dann auf 3,3 Millionen Pixel. Schon beim ersten Schritt kehren die Details zurück und die Karte prüft die HDR-Unterstützung erneut. Der PNG-Export verwendet immer die volle Detailstufe.
 - Bei pausiertem Film, verborgenem Tab und im statischen Kartenmodus ruht die Animationsschleife.
 - Die Canvas-Skalierung berücksichtigt `devicePixelRatio`, eine Obergrenze von 2,1 und ein Pixelbudget von ungefähr 3,3 Millionen Pixeln pro Haupt-Canvas. Die Mindestskalierung von 0,76 kann bei sehr großen Ansichten zu einer Überschreitung dieses Zielbudgets führen.
 - Ein kleiner Reflexionspuffer reduziert den Rechenaufwand für die Spiegelung.
@@ -323,11 +335,17 @@ Typografie: **Cormorant Garamond** (Regular, Italic) für die Überschriften und
 
 ## PNG-Export
 
-Die Exportfunktion erzeugt eine separate Canvas-Fläche in 1920 × 1080 Pixeln, zeichnet Hintergrund und ausgewähltes Motiv über dieselbe Rendering-Engine und ergänzt Logo und Texte über Canvas-Textfunktionen. `canvas.toBlob()` erzeugt die PNG-Datei; ein temporärer Download-Link mit `URL.createObjectURL()` speichert sie lokal.
+Unter **Karte speichern** stehen für beide Motive drei Größen zur Wahl. Die persönliche Anrede bleibt erhalten.
 
-Dateinamen: `Weihnachten-2026.png` oder `Neujahr-2027.png`.
+| Auswahl | Pixel | Beispiel |
+| --- | --- | --- |
+| Aktuelles Motiv · Full HD | 1920 × 1080 | `Weihnachten-2026.png` |
+| 4K · Querformat | 3840 × 2160 | `Neujahr-2027-4K.png` |
+| 4K · Hochformat | 2160 × 3840 | `Weihnachten-2026-4K-Hochformat.png` |
 
-Der Export verwendet je Motiv einen festen Animationszeitpunkt und deaktiviert interaktive Effekte. Er ist somit kein Screenshot des gerade sichtbaren Browserfensters. Das Ergebnis ist unabhängig vom Seitenverhältnis des Endgeräts stets 16:9.
+`exportCard()` zeichnet das gewählte Motiv direkt in der Zielauflösung. Im Hochformat stehen Logo, Motiv, persönliche Anrede und Gruß untereinander. Die Höhen und Größen richten sich nach dem Ausgabeformat. Der Export verwendet einen festen Zeitpunkt je Motiv und blendet Bedienelemente sowie interaktive Effekte aus. Der Hintergrund stammt in allen Größen aus dem eingebetteten Bergfoto mit 1672 × 941 Pixeln.
+
+`canvas.toBlob()` erzeugt die PNG-Datei lokal. Ein temporärer Download-Link speichert sie auf dem Gerät.
 
 ## Bedienung und Zugänglichkeit
 
@@ -343,9 +361,13 @@ Der Export verwendet je Motiv einen festen Animationszeitpunkt und deaktiviert i
 | Ton an / aus | Musik und Klangakzente aktivieren/deaktivieren |
 | Stern anklicken, antippen oder per Enter/Leertaste aktivieren | Sternenregen oder einen ruhigen Lichtschein auslösen |
 | Projektlogo anklicken, antippen oder per Enter/Leertaste aktivieren | Herz aus Kacheln zeigen, bei reduzierter Bewegung als Standbild |
+| Stern mindestens 720 ms gedrückt halten | Goldene Wunschsternschnuppe mit optionalem Glockenton |
+| Projektlogo mindestens 720 ms gedrückt halten | „Danke“ aus Kacheln |
 | Maus über die Projektwelle bewegen oder die Welle antippen | Goldenen Lichtimpuls entlang der Welle auslösen |
 | See antippen | Die Spiegelung kurz bewegen und bei aktiviertem Ton ein leises Ping auslösen. Bei reduzierter Bewegung bleibt das Wasser ruhig. |
 | Himmel antippen | Zusätzliches Feuerwerk im normalen Kartenmodus |
+
+Beide langen Gesten funktionieren mit der Maus, per Touch oder mit gedrückter Leertaste bei fokussiertem Element. Vor dem Auslösen bricht eine Bewegung um mehr als zwölf Pixel die Geste ab.
 
 Weitere Maßnahmen: semantische HTML-Elemente, ARIA-Labels, Live-Regionen, sichtbarer Tastaturfokus und eine statische Ersatzgrafik bei deaktiviertem JavaScript. `prefers-reduced-motion` unterbindet CSS-Animationen und reduziert die fortlaufenden Bewegungen im Kartenmodus; ein bewusst gestarteter Film bleibt animiert.
 
