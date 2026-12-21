@@ -7,7 +7,7 @@ Die Anwendung ist eine **Self-contained Single-File Web Application** mit eigene
 ## Funktionsumfang
 
 - Bis zum Jahreswechsel startet die Karte mit Weihnachten. Beim Öffnen ab dem 1. Januar 2027 erscheint zuerst die Jahreszahl. Maßgeblich ist die lokale Uhr des Geräts. Eine bereits geöffnete Karte läutet das neue Jahr automatisch ein. Beide Motive bleiben auswählbar.
-- Feine Wolkenschleier ziehen durch das Mondlicht. Ein dünner Nebelstreifen liegt am fernen Ufer. Die Lämpchen am Baum pulsieren in unterschiedlichen Goldtönen. Mit etwas Geduld lässt sich das Projektlogo als Sternbild entdecken.
+- Feine Wolkenschleier ziehen durch das Mondlicht. Ein dünner Nebelstreifen liegt am fernen Ufer. Die Lämpchen am Baum pulsieren in unterschiedlichen Goldtönen. Das Projektlogo erscheint als Sternbild an wechselnden Stellen am Himmel.
 - Vor dem Jahreswechsel verlangsamt sich der Schnee, der Himmel wird dunkler und die Musik leiser. Zum Feuerwerk lichtet sich der Nebel. Der Himmel bleibt nachtblau, am Horizont schimmert etwas Gold. Die Feuerwerksblitze erhellen den Schnee auf Tannen und Berghängen.
 - Über das Bergsymbol oder die Taste **K** lässt sich ein bildschirmfüllendes Winterpanorama ohne Schrift und Bedienelemente öffnen. Ein Klick, ein Tipp oder **Esc** führt zur Karte zurück.
 - Die Anrede lässt sich über einen Link wie `#name=Thomas` personalisieren. Sie erscheint auch im PNG.
@@ -156,7 +156,13 @@ Der Hintergrund wird in `bg()` bei Initialisierung und Größenänderungen gezei
 
 `veil()` berechnet zwei transparente Texturen aus mehreren Schichten geglätteten Rauschens. `atmosphere()` versetzt diese Texturen langsam gegeneinander. Sie bilden hohe Wolkenschleier und flache Nebelbänke am Ufer. Für das Winterpanorama passt die Karte den Bildausschnitt an die Fenstergröße an und behält die Hütte im Blick.
 
-`snowMask()` ermittelt beim Laden helle Schneeflächen aus dem eingebetteten Bergbild. Die Lichtimpulse und das Feuerwerk verwenden dieselben Startzeiten und Abstände. Auch ein goldener Klickblitz erhellt den Schnee. Beim Spulen bleiben Farbe, Licht und Schneefall an die Filmposition gebunden. Das Sternbild zeichnet die Kontur der Projektwelle mit 25 Lichtpunkten nach und erscheint erstmals nach 16 Sekunden.
+`snowMask()` ermittelt beim Laden helle Schneeflächen aus dem eingebetteten Bergbild. Die Lichtimpulse und das Feuerwerk verwenden dieselben Startzeiten und Abstände. Auch ein goldener Klickblitz erhellt den Schnee. Beim Spulen bleiben Farbe, Licht und Schneefall an die Filmposition gebunden.
+
+### Projektlogo als Sternbild
+
+`readStars()` liest beim Laden die freigestellte Logovorlage aus. Die Mittelpunkte der farbigen Kacheln bestimmen die Positionen der Sterne. Am schmalen Ende der Welle liegen die Kacheln so dicht, dass die Karte dort die Mittellinie abtastet. Beim Zeichnen bleiben die Proportionen des Logos erhalten.
+
+Auf der animierten Karte und im Winterpanorama erscheint das Sternbild nach 16 Sekunden und danach alle 49 Sekunden für jeweils neun Sekunden. Die erste Position ist zufällig. Bei jedem weiteren Auftritt wechselt das Sternbild die Himmelsseite. Im Film bleibt die Position beim Spulen erhalten und ändert sich beim nächsten Abspielen.
 
 ### Pseudo-3D-Weihnachtsbaum
 

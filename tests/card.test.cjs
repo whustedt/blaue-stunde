@@ -271,6 +271,52 @@ test('Sternschnuppen variieren zwischen Aufrufen und bleiben beim Spulen auf ihr
   assert.ok(left[0][0]>right[0][0]&&left[0][1]<right[0][1]);
 });
 
+test('Das Sternbild folgt den Logokacheln und wechselt erst beim nächsten Film den Ort',async t=>{
+  for(const [width,height] of [[1280,720],[390,844]]){
+    const page=await card(t,width,height,'no-preference',html,true);
+    const [first,replay,next]=await page.evaluate(()=>{
+      const logo=document.getElementById('logo'),scene=document.getElementById('scene');
+      const pixels=logo.getContext('2d').getImageData(0,0,logo.width,logo.height).data;
+      const ctx=scene.getContext('2d'),draw=ctx.drawImage,restore=ctx.restore;
+      // Map the rendered star centres back into the header logo's alpha mask.
+      let mark,scale;
+      ctx.drawImage=function(image,x,y,w,h){
+        if(image===logo){
+          const m=this.getTransform();
+          scale=w/logo.width;
+          mark={x:m.e/m.a+w*.59,y:m.f/m.d+h*.55,ratio:w/h,stars:0,onTile:0};
+        }else if(scale){
+          const col=Math.round((x+w/2)/scale),row=Math.round((y+h/2)/scale);
+          mark.stars++;
+          if(pixels[4*(row*logo.width+col)+3]>222)mark.onTile++;
+        }
+        return draw.apply(this,arguments);
+      };
+      ctx.restore=function(){scale=0;restore.call(this)};
+      const click=id=>document.getElementById(id).click();
+      const seek=document.getElementById('seek');
+      function sample(at){
+        mark=null;
+        seek.value=at;
+        seek.dispatchEvent(new Event('input'));
+        return mark;
+      }
+      click('play');click('pause');
+      const first=sample(18);
+      sample(10);
+      const replay=sample(18);
+      click('stop');click('play');click('pause');
+      return [first,replay,sample(18)];
+    });
+    assert.ok(first.stars>=50&&first.onTile>=46);
+    assert.ok(Math.abs(first.ratio-528/230)<.001);
+    assert.deepEqual(first,replay);
+    assert.ok(Math.abs(first.x-next.x)>width*.1);
+    for(const {x,y} of [first,next])assert.ok(x>0&&x<width&&y>0&&y<height*.18);
+    await shot(page,'sternbild-'+width);
+  }
+});
+
 test('Eine kleine Welle bewegt nur die nahe Spiegelung und klingt rasch ab',async t=>{
   async function water(tap){
     const page=await card(t,900,600,'no-preference',html,true);

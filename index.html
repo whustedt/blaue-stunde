@@ -396,6 +396,7 @@ function logo(){
     b[i]=b[i]*.78+18;b[i+1]=b[i+1]*1.09+13;b[i+2]=255;
   }
   c.putImageData(bytes,0,0);
+  readStars(bytes);
 }
 function layout(w,h,dpr=1,mobile=false,panorama=false){
   const horizon=mobile&&!panorama?h*.464:h*.82, cx=mobile?w*.5:w*.5+min(w*.226,h*.416);
@@ -631,22 +632,74 @@ function atmosphere(c,L,t,k,a,dolly,flash){
   }
   c.restore();
 }
-// The curve and rising mosaic follow the positions of the original logo tiles.
-const constellation=[
-  [0,40],[9,36],[18,31],[27,30],[36,33],[43,39],[50,44],[59,48],[66,49],
-  [66,40],[66,31],[66,22],[72,16],[78,11],[84,6],[91,0],
-  [56,38],[60,30],[73,27],[80,21],[85,15],[73,38],[81,33],[88,26],[92,17]
-];
+// Use the same alpha mask as the header. Each coloured tile contributes one star.
+const constellation=[];
+function readStars({data,width,height}){
+  const mask=new Uint8Array(width*height);
+  for(let i=0;i<mask.length;i++)mask[i]=data[i*4+3]>222;
+  const neighbours=[-1,1,-width,width],stack=[];
+  for(let i=0;i<mask.length;i++){
+    if(!mask[i])continue;
+    stack.push(i);mask[i]=0;
+    let x=0,y=0,area=0;
+    while(stack.length){
+      const p=stack.pop();
+      x+=p%width;y+=floor(p/width);area++;
+      for(const d of neighbours)if(mask[p+d]){
+        mask[p+d]=0;stack.push(p+d);
+      }
+    }
+    if(area>=18&&x/area>=211)
+      constellation.push({x:x/area,y:y/area,size:sqrt(area)/21});
+  }
+  // At the fine end of the wave the tiles merge. Trace its centre across columns.
+  for(let x=160;x<211;x+=10){
+    let weight=0,y=0;
+    for(let row=0;row<height;row++){
+      const a=data[4*(row*width+x)+3];
+      if(a>75){weight+=a;y+=row*a}
+    }
+    if(weight)constellation.push({x,y:y/weight,size:.28});
+  }
+}
+
+// A different part of the sky on each appearance, stable within a shot and on seek.
+const markPhase=Math.random();
+let markEpoch=0;
 function skyMark(c,L,t){
   const age=t%49-16;
   if(age<0||age>9)return;
-  const span=min(L.w*(L.mobile?.19:.113),L.h*.19);
-  c.save();c.globalCompositeOperation='lighter';
-  c.translate(L.w*(L.panorama?.36:L.mobile?.09:.455),L.h*(L.panorama?.25:L.mobile?.14:.109));
+  const {w,h,mobile,panorama}=L;
+  const index=markEpoch+floor(t/49),right=(floor(markPhase*2)+index)%2;
+  const u=frac(markPhase*2+index*.618034),v=frac(markPhase*7+index*.414214);
+  const span=min(w*(panorama?.185:mobile?.22:.108),h*(panorama?.26:mobile?.11:.168));
+  let x,y;
+  if(panorama){
+    x=w*((right?.54:.08)+.19*u);
+    y=h*(.1+.31*v);
+  }else if(mobile){
+    const edge=w*(.035+.05*u);
+    x=right?w-edge-span:edge;
+    y=max(w>=500?72:58,h*.085)+h*.009*v;
+  }else{
+    // Leave space for the date and controls, above the fireworks.
+    const left=max(.29*w,L.afterBrand),rightmost=min(.71*w,L.beforeControls)-span;
+    const narrowGap=rightmost-left<span*.25;
+    const offset=(right?.67:0)+.33*u;
+    x=narrowGap?w*(.456+.072*offset):mix(left,rightmost,offset);
+    y=narrowGap?L.belowHeader+.018*h*v:h*(.027+.047*v);
+  }
   const fade=ramp(0,3.2,age)*ramp(9,6.1,age);
-  for(const [i,[x,y]] of constellation.entries()){
-    const glow=fade*(.37+.22*cos(t*1.35+i*4.12));
-    lamp(c,x*span/91,y*span/91,(i%4?1:1.55)*min(1.25,span/85),i%3?4:7,glow);
+  // Preserve the proportions of the visible ink in the 528 × 230 logo canvas.
+  const scale=span/312;
+  c.save();c.globalCompositeOperation='lighter';
+  c.translate(x-156*scale,y-34*scale);
+  c.globalAlpha=fade*.047;
+  c.drawImage($('logo'),0,0,528*scale,230*scale);
+  for(const [i,p] of constellation.entries()){
+    const glow=fade*(.49+.21*p.size+.12*cos(t*1.35+i*4.12));
+    const r=(.65+.78*p.size)*min(1.25,sqrt(span/112));
+    lamp(c,p.x*scale,p.y*scale,r,p.y<140?4:3,glow);
   }
   c.restore();
 }
@@ -1294,6 +1347,13 @@ function size(){
   const dpr=max(.76,min(devicePixelRatio||1,2.1,sqrt((economy?1500000:3300000)/(w*h))));
   if(L&&L.w===w&&L.h===h&&L.dpr===dpr&&L.mobile===narrow.matches)return;
   L=layout(w,h,dpr,narrow.matches,panorama);
+  if(!L.mobile&&!panorama){
+    const brand=$('brand').getBoundingClientRect(),controls=$('sound').getBoundingClientRect();
+    L.afterBrand=brand.right+16;
+    // In the film two buttons are hidden. Reserve their space for the return.
+    L.beforeControls=controls.left-16-(film?110:0);
+    L.belowHeader=max(brand.bottom,controls.bottom)-frame.getBoundingClientRect().top+8;
+  }
   $('treeStar').style.left=L.cx+'px';$('treeStar').style.top=L.top+'px';
   for(const canvas of [view,$('night')]){canvas.width=L.px;canvas.height=L.py;canvas.style.transformOrigin=L.cx+'px '+L.water+'px'}
   bg($('night').getContext('2d'),L);
@@ -1414,6 +1474,7 @@ function updatePause(){
   if(hasSound)score();
 }
 function startFilm(){
+  markEpoch+=floor(time/49)+1;
   finishIntro();resetStar();clearHeart();rings=[];pulseStart=-Infinity;
   $('logoButton').disabled=true;
   moveAudioStart=null;film=true;seeking=false;position=0;previous=0;paused=false;clicks.length=0;
